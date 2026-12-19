@@ -27,7 +27,7 @@ func main() {
 	p := NewPet()
 
 	ebiten.SetWindowTitle("Deus")
-	ebiten.SetWindowIcon([]image.Image{loadPNG("icon.png"), loadPNG("icon64.png")})
+	ebiten.SetWindowIcon([]image.Image{loadPNG("icon.png"), loadPNG("icon64.png"), loadPNG("icon32.png")})
 	ebiten.SetWindowDecorated(false)
 	ebiten.SetWindowFloating(true)
 	ebiten.SetWindowResizingMode(ebiten.WindowResizingModeDisabled)

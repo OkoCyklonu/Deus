@@ -22,9 +22,12 @@ type Anim struct {
 	Frames  int
 	FPS     float64
 	Blink   bool
-	Once    bool  // play once and stay on the last frame (no loop)
-	MS      []int // optional duration of every frame in ms, instead of FPS
-	In, Out int   // where the first/last pose stands relative to the strip centre (art px)
+	Once    bool         // play once and stay on the last frame (no loop)
+	MS      []int        // optional duration of every frame in ms, instead of FPS
+	In, Out int          // where the first/last pose stands relative to the strip centre (art px)
+	Move    []float64    // art px the cat moves forward during every frame (pounce)
+	Fly     [][2]float64 // butterfly at the start of every frame: x from the centre, height above the floor
+	Puff    [2]float64   // where the sneeze comes out, same units
 	img     map[byte][]*ebiten.Image
 	pix     map[byte]*image.NRGBA // CPU copy for click hit-testing
 }
@@ -67,6 +70,10 @@ type metaEntry struct {
 	MS     []int   `json:"ms"`
 	In     int     `json:"in"`
 	Out    int     `json:"out"`
+
+	Move []float64    `json:"move"`
+	Fly  [][2]float64 `json:"fly"`
+	Puff [2]float64   `json:"puff"`
 }
 
 func loadPNG(name string) *image.NRGBA {
@@ -87,6 +94,16 @@ func loadImage(name string) *ebiten.Image {
 	return ebiten.NewImageFromImage(loadPNG(name))
 }
 
+// loadStrip cuts a horizontal strip into n equal frames.
+func loadStrip(name string, n int) (out []*ebiten.Image) {
+	im := loadImage(name)
+	w, h := im.Bounds().Dx()/n, im.Bounds().Dy()
+	for i := 0; i < n; i++ {
+		out = append(out, im.SubImage(image.Rect(i*w, 0, (i+1)*w, h)).(*ebiten.Image))
+	}
+	return out
+}
+
 func loadAnims() map[string]*Anim {
 	raw, err := assetFS.ReadFile("assets/anims.json")
 	if err != nil {
@@ -99,6 +116,7 @@ func loadAnims() map[string]*Anim {
 	out := map[string]*Anim{}
 	for name, m := range meta {
 		a := &Anim{Name: name, W: m.W, H: m.H, Frames: m.Frames, FPS: m.FPS, Blink: m.Blink, Once: m.Once, MS: m.MS, In: m.In, Out: m.Out,
+			Move: m.Move, Fly: m.Fly, Puff: m.Puff,
 			img: map[byte][]*ebiten.Image{}, pix: map[byte]*image.NRGBA{}}
 		variants := []byte{'a'}
 		if m.Blink {

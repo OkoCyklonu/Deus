@@ -28,6 +28,7 @@ var dt = func() float64 {
 
 type particle struct {
 	img          *ebiten.Image
+	strip        []*ebiten.Image // played once over the life of the particle
 	x, y, vx, vy float64
 	life, max    float64
 }
@@ -36,6 +37,8 @@ type Pet struct {
 	anims map[string]*Anim
 	zImg  *ebiten.Image
 	heart *ebiten.Image
+	smoke []*ebiten.Image // a puff growing and falling apart
+	moth  []*ebiten.Image // butterfly: wings open, half, closed
 	menu  *Menu
 	cfg   Config
 
@@ -82,6 +85,8 @@ func NewPet() *Pet {
 		anims:   loadAnims(),
 		zImg:    loadImage("z.png"),
 		heart:   loadImage("heart.png"),
+		smoke:   loadStrip("dym.png", 6),
+		moth:    loadStrip("motylek.png", 3),
 		cfg:     loadConfig(),
 		variant: 'a',
 	}
@@ -144,6 +149,9 @@ func (p *Pet) clampX(x float64) float64 {
 	return math.Max(x0, math.Min(x1-p.baseW(), x))
 }
 
+// menuAbove is how much of the cat (art px) stays visible below the menu.
+const menuAbove = 88
+
 func (p *Pet) place() {
 	if !p.placed {
 		p.placed = true
@@ -164,9 +172,14 @@ func (p *Pet) place() {
 			ax -= float64(mw+8-w) / 2
 			w = mw + 8
 		}
-		if mh+8 > h {
-			ay -= float64(mh + 8 - h)
-			h = mh + 8
+		need := mh + 8
+		_, top, _, bottom := usable()
+		if above := need + int(menuAbove*p.scale()); above >= h && p.baseY+p.baseH()-float64(above) >= top && p.baseY+p.baseH() <= bottom {
+			need = above // the menu hangs over the cat's head
+		}
+		if need > h {
+			ay -= float64(need - h)
+			h = need
 		}
 		mwid, mhei := monitorSize()
 		ax = math.Max(0, math.Min(mwid-float64(w), ax))
@@ -237,7 +250,7 @@ var (
 // posture in which the state ends
 func posture(state string) int {
 	switch state {
-	case "walk", "peek", "stretch", "stop":
+	case "walk", "peek", "stretch", "pounce", "stop":
 		return standing
 	case "sleep":
 		return asleep
@@ -255,7 +268,7 @@ func posture(state string) int {
 			return k
 		}
 	}
-	return sitting // sit, wave, yawn, wash and every way out
+	return sitting // sit, wave, yawn, wash, sneeze, scratch, ear, butterfly and every way out
 }
 
 func transition(state string) bool {
@@ -362,6 +375,16 @@ func (p *Pet) setState(s string) {
 		p.setAnim("ziewa")
 	case "wash":
 		p.setAnim("myje")
+	case "sneeze":
+		p.setAnim("kicha")
+	case "scratch":
+		p.setAnim("drapie")
+	case "ear":
+		p.setAnim("ucho")
+	case "butterfly":
+		p.setAnim("motyl")
+	case "pounce":
+		p.setAnim("skacze")
 	case "standup":
 		p.setAnim("wstaje")
 	case "sitdown":
@@ -442,8 +465,13 @@ func (p *Pet) pickNext() {
 	if p.awake > 240 {
 		sleepW = 40
 	}
+	pounceW := 5.0
+	if !p.roomAhead(pounceArt) {
+		pounceW = 0
+	}
 	opts := []opt{{"sit", 26}, {"lie", 14}, {"read", 12}, {"back", 6}, {"walk", 20},
-		{"float", 7}, {"peek", 5}, {"stretch", 6}, {"yawn", 5}, {"wash", 12}, {"sleep", sleepW}}
+		{"float", 7}, {"peek", 5}, {"stretch", 6}, {"yawn", 5}, {"wash", 12}, {"sleep", sleepW},
+		{"ear", 14}, {"scratch", 8}, {"sneeze", 5}, {"butterfly", 7}, {"pounce", pounceW}}
 	total := 0.0
 	for _, o := range opts {
 		if o.s != p.lastPick {
@@ -462,6 +490,23 @@ func (p *Pet) pickNext() {
 		}
 	}
 	p.do("sit")
+}
+
+// pounceArt is the room (art px) needed to stand up, jump and sit down again.
+const pounceArt = 90
+
+func (p *Pet) roomAhead(art float64) bool {
+	x := p.baseX + p.dir()*art*p.scale()
+	return p.clampX(x) == x
+}
+
+// play: chase a butterfly, or stalk and pounce when there is room for it.
+func (p *Pet) play() {
+	if p.roomAhead(pounceArt) && rand.Float64() < 0.5 {
+		p.do("pounce", "sit")
+	} else {
+		p.do("butterfly", "sit")
+	}
 }
 
 // walkArt is the walking speed in art px/s. It must match the "idzie" strip:
@@ -495,8 +540,11 @@ func (p *Pet) Update() {
 			p.awake = 0
 			p.do("stretch", "sit")
 		}
-	case "stretch", "yawn", "wash", "wave", "stop", "standup", "sitdown", "doze", "wake",
+	case "stretch", "yawn", "wash", "wave", "sneeze", "scratch", "ear", "butterfly", "pounce", "stop", "standup", "sitdown", "doze", "wake",
 		"liedown", "getup", "takebook", "putbook", "turnaway", "turnback", "liftoff", "land":
+		if p.frame < len(cur.Move) && !p.animDone {
+			p.baseX = p.clampX(p.baseX + p.dir()*cur.Move[p.frame]/cur.Hold(p.frame)*dt*p.scale())
+		}
 		if p.animDone || p.t > p.dur {
 			if p.state == "wake" {
 				p.awake = 0
@@ -531,11 +579,26 @@ func (p *Pet) Update() {
 		p.offY = math.Sin(p.t*3) * 1.5
 	}
 
-	// animation frames
+	p.animate()
+	p.moveParts()
+}
+
+// idle keeps the cat breathing while the menu is open, without changing what it does.
+func (p *Pet) idle() {
+	if !p.anims[p.anim].Once && p.state != "walk" && p.state != "peek" {
+		p.animate()
+	}
+	p.moveParts()
+}
+
+func (p *Pet) animate() {
 	p.frameT += dt
-	if cur = p.anims[p.anim]; p.frameT >= cur.Hold(p.frame) {
+	if cur := p.anims[p.anim]; p.frameT >= cur.Hold(p.frame) {
 		p.frameT -= cur.Hold(p.frame)
 		p.frame++
+		if p.state == "sneeze" && p.frame == 4 {
+			p.spawnSneeze(cur)
+		}
 		if cur.Once && p.frame >= cur.Frames {
 			p.frame = cur.Frames - 1
 			p.animDone = true
@@ -549,7 +612,9 @@ func (p *Pet) Update() {
 		}
 	}
 
-	// particles
+}
+
+func (p *Pet) moveParts() {
 	alive := p.parts[:0]
 	for _, q := range p.parts {
 		q.life += dt
@@ -653,6 +718,46 @@ func (p *Pet) spawnHeart() {
 		hx = sx + float64(a.W)*0.28 - float64(p.heart.Bounds().Dx())
 	}
 	p.parts = append(p.parts, particle{img: p.heart, x: hx, y: math.Max(sy+4, 10), vy: -9, max: 1.8})
+}
+
+// spot converts a point of the strip (x from its centre, height above the floor) to canvas art px.
+func (p *Pet) spot(q [2]float64) (x, y float64) {
+	sx, _, a := p.spriteRect()
+	x = float64(a.W / 2)
+	if p.flip {
+		x -= q[0]
+	} else {
+		x += q[0]
+	}
+	return sx + x, CH - 1 - q[1]
+}
+
+func (p *Pet) spawnSneeze(a *Anim) {
+	x, y := p.spot(a.Puff)
+	for i := 0; i < 8; i++ {
+		v := rnd(0, 9) // the window ends close to the nose, so the cloud goes up rather than far
+		p.parts = append(p.parts, particle{strip: p.smoke, x: x - 8, y: y - 7 + rnd(-3, 3),
+			vx: -p.dir() * v, vy: rnd(-17, 2), life: -rnd(0, 0.3), max: rnd(0.8, 1.5)})
+	}
+}
+
+// butterfly position and wing phase, ok = false when there is none
+func (p *Pet) butterfly() (x, y, alpha float64, img *ebiten.Image, ok bool) {
+	a := p.anims[p.anim]
+	if p.state != "butterfly" || len(a.Fly) == 0 || p.animDone {
+		return
+	}
+	i := p.frame
+	q, r := a.Fly[i], a.Fly[min(i+1, len(a.Fly)-1)]
+	k := math.Min(1, p.frameT/a.Hold(i))
+	x, y = p.spot([2]float64{q[0] + (r[0]-q[0])*k, q[1] + (r[1]-q[1])*k + math.Sin(p.t*9)*1.2})
+	// comes out of thin air at the edge of the window and melts back into it
+	total := 0.0
+	for f := range a.Frames {
+		total += a.Hold(f)
+	}
+	alpha = math.Max(0, math.Min(1, math.Min(p.t, total-p.t)/0.4))
+	return x, y, alpha, p.moth[[]int{0, 1, 2, 1}[int(p.t*13)%4]], true
 }
 
 // ---------- input ----------
@@ -773,6 +878,8 @@ func (p *Pet) Tick() error {
 	p.handleInput()
 	if !p.menu.open {
 		p.Update()
+	} else {
+		p.idle()
 	}
 	if p.state != "drag" {
 		// stay on the floor (e.g. after scale change or screen change)
@@ -812,6 +919,13 @@ func (p *Pet) Draw(screen *ebiten.Image) {
 	canvas.DrawImage(img, op)
 
 	for _, q := range p.parts {
+		if q.life < 0 {
+			continue // not yet
+		}
+		img := q.img
+		if n := len(q.strip); n > 0 {
+			img = q.strip[min(n-1, int(q.life/q.max*float64(n)))]
+		}
 		o := &ebiten.DrawImageOptions{}
 		o.GeoM.Translate(math.Round(q.x), math.Round(q.y))
 		o.GeoM.Scale(px, px)
@@ -820,11 +934,20 @@ func (p *Pet) Draw(screen *ebiten.Image) {
 		if q.life > q.max*0.6 {
 			alpha = 1 - (q.life-q.max*0.6)/(q.max*0.4)
 		}
-		if q.life < 0.3 {
+		if q.life < 0.3 && q.strip == nil {
 			alpha = q.life / 0.3
 		}
 		o.ColorScale.ScaleAlpha(float32(alpha))
-		screen.DrawImage(q.img, o)
+		screen.DrawImage(img, o)
+	}
+
+	if x, y, alpha, img, ok := p.butterfly(); ok {
+		o := &ebiten.DrawImageOptions{}
+		o.GeoM.Translate(math.Round(x-5.5), math.Round(y-4))
+		o.GeoM.Scale(px, px)
+		o.GeoM.Translate(math.Round(ox), math.Round(oy))
+		o.ColorScale.ScaleAlpha(float32(alpha))
+		screen.DrawImage(img, o)
 	}
 
 	if p.menu.open {

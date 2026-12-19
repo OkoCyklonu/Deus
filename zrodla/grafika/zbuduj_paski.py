@@ -154,6 +154,43 @@ ANIMS.update({
     'chowa': dict(src='wychyla-pixellab/klatki', seq=W8[:0:-1], dy={2: 40, 3: 34, 4: 24, 5: 6}, a='zagladanie',
                   wall=190, ms=[100, 90, 90, 90, 90, 90, 90, 100]),
 })
+# Nowe ruchy (od póz wyrównanych): zostawiamy samego kota, bez ptaszka i kulek dorysowanych przez generator.
+def solo(im, i):
+    clean(im, 3000)
+
+
+MOT = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 9, 10, 11, 12, 13, 14, 15, 16]
+SKA = [0, 1, 2, 3, 4, 5, 4, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16]
+ANIMS.update({
+    # puff: skąd leci obłoczek (surowe px); program wypuszcza go na piątej klatce paska
+    'kicha': dict(src='kicha-pixellab/klatki', seq=[0, 1, 2, 2, 3, 4, 5, 6, 5, 6, 7, 8], a='siedzi', b='siedzi',
+                  scaled=True, edit=solo, puff=(200, 176), ms=[160, 200, 260, 260, 90, 260, 120, 120, 120, 160, 200, 160]),
+    'drapie': dict(src='drapie-pixellab/klatki', seq=[0, 1, 6, 3, 6, 4, 6, 5, 6, 3, 6, 4, 6, 5, 6, 3, 7, 8], a='siedzi',
+                   b='siedzi', scaled=True, ms=[140, 150, 110] + [75] * 13 + [150, 140]),
+    'ucho': dict(src='ucho-pixellab/klatki', seq=[0, 1, 2, 6, 1, 3, 6, 7, 8], a='siedzi', b='siedzi', scaled=True,
+                 ms=[80, 55, 70, 55, 55, 80, 60, 90, 120]),
+    # fly: tor motyla (surowe px), po jednym punkcie na klatkę; motyla rysuje program
+    'motyl': dict(src='motyl-pixellab/klatki', seq=MOT, a='siedzi', b='siedzi', scaled=True, edit=solo,
+                  ms=[260, 260, 240, 190, 170, 150, 170, 170, 190, 170, 150, 150, 170, 170, 150, 150, 170, 180, 220, 240, 200],
+                  fly={0: (252, 14), 1: (244, 32), 2: (227, 40), 3: (212, 37), 4: (190, 32), 5: (172, 38), 6: (161, 32),
+                       7: (166, 20), 8: (182, 18), 9: (197, 30), 10: (204, 46), 11: (210, 60), 12: (214, 44),
+                       13: (222, 37), 14: (237, 30), 15: (248, 20), 16: (256, 8)}),
+    # move: o ile px sztuki kot przesuwa się do przodu w trakcie klatki
+    'skacze': dict(src='skacze-pixellab/klatki', seq=SKA, a='stoi', b='stoi', scaled=True,
+                   move={8: 8, 9: 18, 10: 18, 11: 4},
+                   ms=[180, 170, 150] + [130] * 7 + [130, 150, 100, 120, 120, 110, 150, 170, 150, 200]),
+})
+_L = lambda d, rx=13, ry=11: _r(d, rx, ry)
+LEAF_NEW = {
+    'kicha': _L({1: (140, 193), 2: (138, 189), 3: (146, 204), 4: (146, 204), 5: (145, 203), 6: (144, 202), 7: (143, 201)}),
+    'drapie': _L({1: (142, 198), 3: (142, 195), 4: (142, 195), 5: (142, 195), 6: (142, 197), 7: (142, 198)}),
+    'ucho': _L({i: (142, 199) for i in range(1, 8)}),
+    'motyl': _L({1: (142, 199), 2: (144, 195), 4: (148, 188), 5: (156, 181), 6: (155, 182), 7: (151, 186), 8: (149, 187),
+                 9: (148, 188), 10: (153, 183), 11: (155, 181), 12: (151, 186), 13: (146, 191), 15: (145, 198)}),
+    'skacze': _L({1: (129, 182), 2: (126, 188), 3: (121, 187), 4: (124, 188), 5: (130, 190), 6: (134, 194), 7: (134, 189),
+                  8: (118, 139), 9: (115, 137), 10: (114, 147), 11: (116, 181), 12: (124, 196), 13: (130, 199),
+                  14: (128, 185)}, 11, 11),
+}
 _KL = {1: (144, 192.5, 14, 12), 2: (124.5, 190, 14, 11), 3: (102, 213, 12, 8)}
 _KS = {1: (144, 191.5, 14, 12), 2: (142, 188, 11, 11), 3: (145, 181, 11, 5)}
 _WZ = {1: (152, 186.5, 12, 7), 3: (158, 183, 11, 8), **_r({4: (160.5, 175.5), 5: (160, 175.5), 6: (160, 175.5),
@@ -167,6 +204,9 @@ LEAF.update({
     'kladzie': _KL, 'podnosi': _KL, 'ksiazka': _KS, 'odklada': _KS, 'wzlatuje': _WZ, 'laduje': _WZ,
     'odwraca': _OD, 'wraca': _WR,
 })
+
+
+LEAF.update(LEAF_NEW)
 
 
 def open_eyes(im, base, eyes):
@@ -392,6 +432,7 @@ for name, A in ANIMS.items():
     if A.get('wall'):
         x1, y1 = WALL_X, WALL_FLOOR
     w, h = x1 - x0, y1 - y0
+    assert w <= 100 and h <= 109, (name, w, h)  # tyle mieści okno
     strip = Image.new('RGBA', (w * len(fr), h))
     for i, f in enumerate(fr):
         strip.paste(f.crop((x0, y0, x1, y1)), (i * w, 0))
@@ -401,6 +442,14 @@ for name, A in ANIMS.items():
     assert len(A['ms']) == len(fr), (name, len(A['ms']), len(fr))
     META[name] = {'w': w, 'h': h, 'frames': len(fr), 'fps': 8, 'blink': False, 'once': True,
                   'in': pos.get('a', mid) - mid, 'out': pos.get('b', mid) - mid, 'ms': A['ms']}
+    def art(q):                             # surowe px -> px sztuki od środka paska i nad podłogą
+        return [round((OX + q[0]) * 202 / CW - mid, 1), round((252 - q[1]) * 101 / CH, 1)]
+    if 'fly' in A:
+        META[name]['fly'] = [art(A['fly'][i]) for i in A['seq']]
+    if 'puff' in A:
+        META[name]['puff'] = art(A['puff'])
+    if 'move' in A:
+        META[name]['move'] = [A['move'].get(i, 0) for i in A['seq']]
     green = [sum(1 for q in f.getdata() if q[3] and q[:3] in OLIVE) for f in fr]
     print(f"{name}: {w}x{h} klatek={len(fr)} in={META[name]['in']} out={META[name]['out']} czas={sum(A['ms'])/1000}s")
     print('   dol', [q[3] - y0 for q in bb], 'lisc', green)

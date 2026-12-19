@@ -19,29 +19,46 @@ type Menu struct {
 	open   bool
 	items  []menuItem
 	labels map[string]*ebiten.Image
+	icons  map[string]*ebiten.Image
+	top    *ebiten.Image // the frame: top, one row to repeat, bottom
+	mid    *ebiten.Image
+	bottom *ebiten.Image
+	leaf   *ebiten.Image
+	t      float64 // for the smoke
 	hover  int
 	white  *ebiten.Image
 }
 
 const (
-	menuItemH = 22
-	menuPadX  = 12
-	menuHeadH = 26
+	menuPx     = 2  // the frame and the icons are pixel art, 2 DIP per pixel
+	menuItemH  = 22 // all sizes below in DIP
+	menuHeadH  = 62 // from the top of the frame to the first item
+	menuFootH  = 36
+	menuInL    = 36 // inner edges of the frame
+	menuInR    = 36
+	menuSmokeH = 22 // room above the frame for the smoke
 )
 
 var (
-	colPanel  = color.RGBA{36, 26, 23, 245}
-	colBorder = color.RGBA{213, 175, 146, 255}
-	colHover  = color.RGBA{93, 68, 56, 255}
-	colLine   = color.RGBA{93, 68, 56, 255}
+	colHover = color.RGBA{80, 88, 48, 255}
+	colEdge  = color.RGBA{118, 126, 70, 255}
+	colLine  = color.RGBA{93, 68, 56, 255}
 )
 
 func NewMenu(p *Pet) *Menu {
-	m := &Menu{p: p, labels: map[string]*ebiten.Image{}, hover: -1}
-	for _, k := range []string{"poglaszcz", "spac", "obudz", "czytaj", "przeciagnij", "wiekszy", "mniejszy",
-		"nadol", "start_on", "start_off", "zamknij", "tytul"} {
-		m.labels[k] = loadImage("lbl_" + k + ".png")
+	m := &Menu{p: p, labels: map[string]*ebiten.Image{}, icons: map[string]*ebiten.Image{}, hover: -1,
+		top: loadImage("menu_gora.png"), mid: loadImage("menu_srodek.png"), bottom: loadImage("menu_dol.png"),
+		leaf: loadImage("listek.png")}
+	for _, k := range []string{"poglaszcz", "spac", "obudz", "pobaw", "czytaj", "przeciagnij", "wiekszy", "mniejszy",
+		"nadol", "start_on", "start_off", "zamknij"} {
+		m.icons[k] = loadImage("ico_" + k + ".png")
+		if k != "start_on" && k != "start_off" {
+			m.labels[k] = loadImage("lbl_" + k + ".png")
+		}
 	}
+	m.labels["start_on"] = loadImage("lbl_start.png")
+	m.labels["start_off"] = m.labels["start_on"]
+	m.labels["tytul"] = loadImage("lbl_tytul.png")
 	m.white = ebiten.NewImage(1, 1)
 	m.white.Fill(color.White)
 	return m
@@ -56,6 +73,7 @@ func (m *Menu) Open() {
 	} else {
 		m.items = append(m.items, menuItem{"spac", func() { p.do("sleep") }})
 	}
+	m.items = append(m.items, menuItem{"pobaw", p.play})
 	m.items = append(m.items, menuItem{"czytaj", func() { p.do("read") }})
 	m.items = append(m.items, menuItem{"przeciagnij", func() { p.do("stretch", "sit") }})
 	if p.cfg.Scale < 4 {
@@ -93,31 +111,28 @@ func (p *Pet) setScale(s int) {
 	saveConfig(p.cfg)
 }
 
-func (m *Menu) size() (int, int) {
-	w := 0
-	for _, it := range m.items {
-		if b := m.labels[it.label].Bounds().Dx(); b > w {
-			w = b
-		}
-	}
-	w += 2 * menuPadX
-	if w < 150 {
-		w = 150
-	}
-	return w, menuHeadH + len(m.items)*menuItemH + 6
+func (m *Menu) frameH() int {
+	least := (m.top.Bounds().Dy() + m.bottom.Bounds().Dy()) * menuPx
+	h := menuHeadH + len(m.items)*menuItemH + menuFootH
+	return max(least, (h+menuPx-1)/menuPx*menuPx)
 }
 
-// menu rectangle inside the actual window (DIP)
+// size of the menu together with the smoke above it
+func (m *Menu) size() (int, int) {
+	return m.top.Bounds().Dx() * menuPx, m.frameH() + menuSmokeH
+}
+
+// frame rectangle inside the actual window (DIP)
 func (m *Menu) rect() (x, y, w, h float64) {
-	mw, mh := m.size()
-	ww, _ := float64(m.p.winW), float64(m.p.winH)
-	return math.Floor((ww - float64(mw)) / 2), 4, float64(mw), float64(mh)
+	mw, _ := m.size()
+	return math.Floor((float64(m.p.winW) - float64(mw)) / 2), 4 + menuSmokeH, float64(mw), float64(m.frameH())
 }
 
 func (m *Menu) handle(mx, my float64) {
 	x, y, w, h := m.rect()
 	m.hover = -1
-	if mx >= x && mx < x+w && my >= y+menuHeadH && my < y+h-6 {
+	m.t += dt
+	if mx >= x+menuInL && mx < x+w-menuInR && my >= y+menuHeadH && my < y+h-menuFootH {
 		m.hover = int((my - y - menuHeadH) / menuItemH)
 		if m.hover >= len(m.items) {
 			m.hover = -1
@@ -154,32 +169,64 @@ func (m *Menu) fill(dst *ebiten.Image, x, y, w, h float64, c color.Color) {
 	dst.DrawImage(m.white, op)
 }
 
-func (m *Menu) Draw(dst *ebiten.Image) {
+// img draws a picture with its corner at (x, y) DIP; px = DIP per pixel of the picture
+func (m *Menu) img(dst, im *ebiten.Image, x, y, px, py, alpha float64) {
 	s := dsf()
+	op := &ebiten.DrawImageOptions{}
+	if px == 1 {
+		op.Filter = ebiten.FilterLinear // text
+	}
+	op.GeoM.Scale(px*s, py*s)
+	op.GeoM.Translate(math.Round(x*s), math.Round(y*s))
+	op.ColorScale.ScaleAlpha(float32(alpha))
+	dst.DrawImage(im, op)
+}
+
+// smoke rises from the curls in the upper corners of the frame
+func (m *Menu) drawSmoke(dst *ebiten.Image, x, y, w float64) {
+	const n, life = 3, 3.6
+	for side := range 2 {
+		for i := range n {
+			a := math.Mod(m.t+life*(float64(i)+0.5*float64(side))/n, life) / life
+			k := a * a * (3 - 2*a)
+			px := 52 + math.Sin(a*5+float64(i*2))*5
+			if side == 1 {
+				px = w - px
+			}
+			im := m.p.smoke[min(5, int(a*6))]
+			alpha := math.Min(1, math.Min(a, 1-a)*4) * 0.65
+			m.img(dst, im, x+math.Round((px-16)/2)*2, y+math.Round((-2-k*20)/2)*2, 2, 2, alpha)
+		}
+	}
+}
+
+func (m *Menu) Draw(dst *ebiten.Image) {
 	x, y, w, h := m.rect()
-	m.fill(dst, x, y, w, h, colPanel)
-	// border
-	m.fill(dst, x, y, w, 1, colBorder)
-	m.fill(dst, x, y+h-1, w, 1, colBorder)
-	m.fill(dst, x, y, 1, h, colBorder)
-	m.fill(dst, x+w-1, y, 1, h, colBorder)
-	// title
+	m.drawSmoke(dst, x, y, w)
+	topH, botH := float64(m.top.Bounds().Dy()*menuPx), float64(m.bottom.Bounds().Dy()*menuPx)
+	m.img(dst, m.top, x, y, menuPx, menuPx, 1)
+	if rest := h - topH - botH; rest > 0 {
+		m.img(dst, m.mid, x, y+topH, menuPx, rest, 1)
+	}
+	m.img(dst, m.bottom, x, y+h-botH, menuPx, menuPx, 1)
+
 	t := m.labels["tytul"]
-	op := &ebiten.DrawImageOptions{Filter: ebiten.FilterLinear}
-	op.GeoM.Scale(s, s)
-	op.GeoM.Translate((x+(w-float64(t.Bounds().Dx()))/2)*s, (y+5)*s)
-	dst.DrawImage(t, op)
-	m.fill(dst, x+6, y+menuHeadH-3, w-12, 1, colLine)
+	m.img(dst, t, x+math.Floor((w-float64(t.Bounds().Dx()))/2), y+33, 1, 1, 1)
+	m.fill(dst, x+w/2-40, y+menuHeadH-8, 80, 2, colLine)
 
 	for i, it := range m.items {
 		iy := y + menuHeadH + float64(i*menuItemH)
 		if i == m.hover {
-			m.fill(dst, x+3, iy, w-6, menuItemH, colHover)
+			m.fill(dst, x+menuInL+2, iy, w-menuInL-menuInR-4, menuItemH, colEdge)
+			m.fill(dst, x+menuInL, iy+2, w-menuInL-menuInR, menuItemH-4, colEdge)
+			m.fill(dst, x+menuInL+2, iy+2, w-menuInL-menuInR-4, menuItemH-4, colHover)
 		}
+		ic := m.icons[it.label]
+		m.img(dst, ic, x+menuInL+6, iy+math.Floor((menuItemH/menuPx-float64(ic.Bounds().Dy()))/2)*menuPx, menuPx, menuPx, 1)
 		l := m.labels[it.label]
-		o := &ebiten.DrawImageOptions{Filter: ebiten.FilterLinear}
-		o.GeoM.Scale(s, s)
-		o.GeoM.Translate((x+menuPadX)*s, (iy+(menuItemH-float64(l.Bounds().Dy()))/2)*s)
-		dst.DrawImage(l, o)
+		m.img(dst, l, x+menuInL+27, iy+math.Floor((menuItemH-float64(l.Bounds().Dy()))/2), 1, 1, 1)
+		if i == m.hover && l.Bounds().Dx() < 90 {
+			m.img(dst, m.leaf, x+w-menuInR-18, iy+5, menuPx, menuPx, 1)
+		}
 	}
 }

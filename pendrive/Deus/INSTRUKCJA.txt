@@ -9,7 +9,7 @@ CO MOŻNA Z NIM ROBIĆ
 - Kliknij go lewym przyciskiem: pomacha Ci łapką (a jak śpi – obudzi się).
 - Przytrzymaj i przeciągnij: uniesie się w powietrze. Tam, gdzie go
   puścisz, będzie odtąd jego „podłoga” (np. na górze paska zadań).
-- Prawy klik: menu – pogłaszcz, idź spać, poczytaj, przeciągnij się,
+- Prawy klik: menu – pogłaszcz, idź spać, pobaw się, poczytaj, przeciągnij się,
   większy / mniejszy, „Na dół ekranu”, „Start z systemem” i „Zamknij”.
 - „Start z systemem” kopiuje kotka na komputer, więc potem pendrive
   nie jest już potrzebny.

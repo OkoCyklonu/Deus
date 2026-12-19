@@ -39,6 +39,11 @@ Prezent zrobiony samodzielnie: dymny kot-duszek, który mieszka w rogu ekranu, s
 | Wstaje, idzie, zatrzymuje się, siada | `wstaje`, `idzie`, `staje`, `siada` | spacery wzdłuż dołu ekranu |
 | Przeciąga się | `przeciaga` | po przebudzeniu, losowo i z menu |
 | Myje łapkę | `myje` | losowo |
+| Trzepie uchem | `ucho` | co jakiś czas |
+| Drapie się za uchem | `drapie` | losowo |
+| Kicha obłoczkiem dymu | `kicha` + `dym` | losowo, rzadko |
+| Bawi się z motylem | `motyl` + `motylek` | losowo i z menu („Pobaw się”) |
+| Czai się i skacze | `skacze` | losowo i z menu („Pobaw się”), gdy ma miejsce |
 | Macha łapką | `macha` | po kliknięciu (plus serduszko) |
 | Wychyla się zza rogu, rozgląda, chowa | `wychyla`, `zagladanie`, `chowa` | przy prawej krawędzi ekranu |
 
@@ -48,7 +53,7 @@ Wszystkie klatki pochodzą z PixelLab i mają żywy, dymny ogon. Pozy spoczynkow
 
 - **Lewy klik:** macha łapką (budzi, jeśli śpi).
 - **Przeciągnięcie:** lewituje; tam, gdzie się go puści, jest odtąd jego „podłoga”.
-- **Prawy klik:** menu z opcjami Pogłaszcz, Idź spać / Obudź się, Poczytaj, Przeciągnij się, Większy / Mniejszy (1×–4×), Na dół ekranu, Start z systemem, Zamknij.
+- **Prawy klik:** menu z opcjami Pogłaszcz, Idź spać / Obudź się, Pobaw się, Poczytaj, Przeciągnij się, Większy / Mniejszy (1×–4×), Na dół ekranu, Start z systemem, Zamknij.
 - Na Windowsie kotek chowa się, gdy inna aplikacja jest na pełnym ekranie (gra, film).
 - Uruchomiona może być tylko jedna kopia programu naraz.
 
@@ -85,6 +90,7 @@ Program (`zrodla/program/`): `sh zbuduj.sh` pobiera zależności przez git, przy
 - **19.12:** wstawanie, siadanie, zatrzymywanie się, ziewanie, zasypianie, budzenie i mycie łapki; płynne przejścia między pozami.
 - **19.12:** wszystkie stare pozy zastąpione nowymi animacjami (bez resztek szachownicy), płynne przejścia do każdej pozy, prawdziwe wychylanie się zza rogu.
 - **19.12 (poprawki):** równa wielkość kotka we wszystkich pozach, otwarte oczy w locie, nowe odwracanie się tyłem i osobny ruch powrotu.
+- **19.12 (zabawy):** kichanie, drapanie się, trzepnięcie uchem, motyl, skok; nowe menu z listkami i dymem, nowa ikona (także w `Deus.exe`).
 
 ## Do zrobienia przed wręczeniem
 
