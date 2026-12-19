@@ -71,7 +71,7 @@ Na Linuxie program działa przez X11 (na Waylandzie przez XWayland), więc zacho
 
 ## Jak zbudować ponownie
 
-Pipeline grafiki (`zrodla/grafika/`): `extract.py` (wycina pozy z arkusza i usuwa szachownicę) → `pixelize.py` (96 px, wspólna paleta) → `anim.py` (klatki animacji; tu są współrzędne ogonów i oczu każdej pozy). Wynik trafia do `zrodla/program/assets/`.
+Pipeline grafiki (`zrodla/grafika/`): `wytnij.py` (czysta poza z arkusza) → PixelLab (klatki ruchu) → `zbuduj_paski.py` (skala, paleta, liść, mruganie, dopasowanie przejść; chód robi osobno `chod.py`). Wynik trafia do `zrodla/program/assets/`. Wystarczy Python z Pillow. Starsze `extract.py`, `pixelize.py` i `anim.py` zostały dla historii.
 
 Program (`zrodla/program/`): `sh zbuduj.sh` pobiera zależności przez git, przygotowuje je i buduje wszystkie trzy wersje do `build/`. Na własnym komputerze z Go ≥ 1.25 wystarczy usunąć sekcję `replace` z `go.mod`, uruchomić `go mod tidy` i `go build` (dla Windowsa z `-ldflags "-H windowsgui"`).
 
