@@ -31,6 +31,7 @@ type particle struct {
 	strip        []*ebiten.Image // played once over the life of the particle
 	x, y, vx, vy float64
 	life, max    float64
+	drag         float64 // how fast it slows down, 1/s
 }
 
 type Pet struct {
@@ -38,6 +39,7 @@ type Pet struct {
 	zImg  *ebiten.Image
 	heart *ebiten.Image
 	smoke []*ebiten.Image // a puff growing and falling apart
+	puff  []*ebiten.Image // one round ball of the sneeze cloud
 	moth  []*ebiten.Image // butterfly: wings open, half, closed
 	menu  *Menu
 	cfg   Config
@@ -86,6 +88,7 @@ func NewPet() *Pet {
 		zImg:    loadImage("z.png"),
 		heart:   loadImage("heart.png"),
 		smoke:   loadStrip("dym.png", 6),
+		puff:    loadStrip("klebek.png", 7),
 		moth:    loadStrip("motylek.png", 3),
 		cfg:     loadConfig(),
 		variant: 'a',
@@ -618,6 +621,15 @@ func (p *Pet) moveParts() {
 	alive := p.parts[:0]
 	for _, q := range p.parts {
 		q.life += dt
+		if q.life < 0 {
+			alive = append(alive, q)
+			continue
+		}
+		if q.drag > 0 {
+			k := math.Exp(-q.drag * dt)
+			q.vx *= k
+			q.vy = (q.vy+5)*k - 5 // a quick burst that turns into slowly rising smoke
+		}
 		q.x += q.vx * dt
 		q.y += q.vy * dt
 		if q.img == p.zImg {
@@ -734,10 +746,10 @@ func (p *Pet) spot(q [2]float64) (x, y float64) {
 
 func (p *Pet) spawnSneeze(a *Anim) {
 	x, y := p.spot(a.Puff)
-	for i := 0; i < 8; i++ {
-		v := rnd(0, 9) // the window ends close to the nose, so the cloud goes up rather than far
-		p.parts = append(p.parts, particle{strip: p.smoke, x: x - 8, y: y - 7 + rnd(-3, 3),
-			vx: -p.dir() * v, vy: rnd(-17, 2), life: -rnd(0, 0.3), max: rnd(0.8, 1.5)})
+	for i := range 12 {
+		// 3/s of drag: a ball travels a third of its speed, so the cloud stays inside the window
+		p.parts = append(p.parts, particle{strip: p.puff, x: x - 5, y: y - 5, vx: -p.dir() * rnd(6, 44), vy: rnd(-26, 12),
+			drag: 3, life: -0.025 * float64(i), max: rnd(0.9, 1.7)})
 	}
 }
 

@@ -100,6 +100,18 @@ for i, bl in enumerate(BLOBS):
             strip.putpixel((i * 16 + x, y), (*c, 255))
 strip.save(A / 'dym.png')
 
+# kłębek dymu z kichnięcia: okrągły, rośnie i maleje, 7 faz 11x11; chmurka powstaje z wielu kłębków
+strip = Image.new('RGBA', (77, 11))
+for i, r in enumerate((1.5, 2.5, 3.5, 4.5, 4.5, 3.5, 2.3)):
+    for y in range(11):
+        for x in range(11):
+            dx, dy = x - 5, y - 5
+            if dx * dx + dy * dy > r * r + .3:
+                continue
+            away = ((dx + r * .35) ** 2 + (dy + r * .4) ** 2) ** .5 / r    # światło z lewej góry
+            strip.putpixel((i * 11 + x, y), (*FUR[0 if away < .85 else 1 if away < 1.2 else 2], 255))
+strip.save(A / 'klebek.png')
+
 # ---------- brakujące napisy (ten sam krój co pozostałe) ----------
 font = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', 12)
 for k, t in {'pobaw': 'Pobaw się', 'start': 'Start z systemem'}.items():
