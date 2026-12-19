@@ -1,0 +1,50 @@
+DEUS – kotek na pulpit
+======================
+
+Ten mały dymny kotek zamieszka w rogu Twojego ekranu. Siedzi, leży, czyta
+książkę, śpi, chodzi wzdłuż dołu ekranu, czasem lewituje, a czasem
+znika za krawędzią ekranu i zagląda zza niej.
+
+CO MOŻNA Z NIM ROBIĆ
+- Kliknij go lewym przyciskiem: pomacha Ci łapką (a jak śpi – obudzi się).
+- Przytrzymaj i przeciągnij: uniesie się w powietrze. Tam, gdzie go
+  puścisz, będzie odtąd jego „podłoga” (np. na górze paska zadań).
+- Prawy klik: menu – pogłaszcz, idź spać, poczytaj, większy / mniejszy,
+  „Na dół ekranu”, „Start z systemem” i „Zamknij”.
+- „Start z systemem” kopiuje kotka na komputer, więc potem pendrive
+  nie jest już potrzebny.
+- Na Windowsie kotek sam się chowa, gdy grasz albo oglądasz coś na pełnym
+  ekranie, i wraca, kiedy skończysz.
+
+WINDOWS
+1. Otwórz folder Windows i kliknij dwa razy Deus.exe.
+2. Jeśli Windows pokaże niebieskie ostrzeżenie: „Więcej informacji”
+   -> „Uruchom mimo to” (program nie ma płatnego podpisu, stąd ostrzeżenie).
+
+LINUX (Debian, Mint, Omarchy…)
+1. Otwórz terminal w folderze Linux i wpisz:
+       sh uruchom.sh
+   Skrypt sam wybierze wersję dla Twojego procesora (Intel/AMD albo ARM),
+   skopiuje kotka do ~/.local/share/deus i go uruchomi.
+2. Później możesz go odpalać poleceniem:  ~/.local/share/deus/deus
+
+OMARCHY / HYPRLAND
+Hyprland domyślnie wciska każde okno w kafelek, więc kotek potrzebuje
+reguły okna (pływające, przypięte, bez ramki i cienia).
+1. Sprawdź wersję:  hyprctl version
+2. Z folderu Hyprland wybierz plik pasujący do wersji
+   (0.55 i nowszy -> plik .lua, 0.53–0.54 -> hyprland-0.53-0.54.conf,
+   starszy -> hyprland-starszy-do-0.52.conf) i wklej jego treść do swojej
+   konfiguracji Hyprlanda.
+3. Przeładuj Hyprlanda i uruchom kotka.
+Autostart w Hyprlandzie: „Start z systemem” z menu nie działa w Hyprlandzie,
+zamiast tego dopisz w konfiguracji:  exec-once = ~/.local/share/deus/deus
+
+GDYBY COŚ NIE DZIAŁAŁO
+- Kotek ma czarne tło zamiast przezroczystego -> system nie ma włączonych
+  efektów pulpitu (kompozytora). W Mincie/GNOME/Hyprlandzie są domyślnie.
+- Kotek jest w złym miejscu -> po prostu go przeciągnij.
+- Ustawienia kotka (rozmiar, miejsce) są w pliku config.json:
+  Windows: %APPDATA%\Deus,  Linux: ~/.config/Deus
+
+Miłego towarzystwa :)

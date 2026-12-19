@@ -1,0 +1,159 @@
+//go:build windows
+
+package main
+
+import (
+	"io"
+	"os"
+	"path/filepath"
+	"syscall"
+	"unsafe"
+
+	"golang.org/x/sys/windows/registry"
+)
+
+var (
+	user32                = syscall.NewLazyDLL("user32.dll")
+	procSystemParamsInfoW = user32.NewProc("SystemParametersInfoW")
+)
+
+type rect32 struct{ Left, Top, Right, Bottom int32 }
+
+// workArea returns the usable desktop area (without the taskbar) in physical pixels.
+func workArea() (x, y, w, h int, ok bool) {
+	const spiGetWorkArea = 0x0030
+	var r rect32
+	ret, _, _ := procSystemParamsInfoW.Call(spiGetWorkArea, 0, uintptr(unsafe.Pointer(&r)), 0)
+	if ret == 0 {
+		return 0, 0, 0, 0, false
+	}
+	return int(r.Left), int(r.Top), int(r.Right - r.Left), int(r.Bottom - r.Top), true
+}
+
+const runKey = `Software\Microsoft\Windows\CurrentVersion\Run`
+
+func installedExe() string {
+	d := os.Getenv("LOCALAPPDATA")
+	if d == "" {
+		d, _ = os.UserConfigDir()
+	}
+	return filepath.Join(d, "Deus", "Deus.exe")
+}
+
+func autostartEnabled() bool {
+	k, err := registry.OpenKey(registry.CURRENT_USER, runKey, registry.QUERY_VALUE)
+	if err != nil {
+		return false
+	}
+	defer k.Close()
+	_, _, err = k.GetStringValue("Deus")
+	return err == nil
+}
+
+func setAutostart(on bool) error {
+	k, err := registry.OpenKey(registry.CURRENT_USER, runKey, registry.SET_VALUE)
+	if err != nil {
+		return err
+	}
+	defer k.Close()
+	if !on {
+		err := k.DeleteValue("Deus")
+		if err == registry.ErrNotExist {
+			return nil
+		}
+		return err
+	}
+	dst := installedExe()
+	if err := copySelf(dst); err != nil {
+		return err
+	}
+	return k.SetStringValue("Deus", `"`+dst+`"`)
+}
+
+// copySelf copies the running program to dst, so autostart works without the pendrive.
+func copySelf(dst string) error {
+	src, err := os.Executable()
+	if err != nil {
+		return err
+	}
+	if s, err := filepath.EvalSymlinks(src); err == nil {
+		src = s
+	}
+	if filepath.Clean(src) == filepath.Clean(dst) {
+		return nil
+	}
+	if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
+		return err
+	}
+	in, err := os.Open(src)
+	if err != nil {
+		return err
+	}
+	defer in.Close()
+	tmp := dst + ".new"
+	out, err := os.Create(tmp)
+	if err != nil {
+		return err
+	}
+	if _, err := io.Copy(out, in); err != nil {
+		out.Close()
+		return err
+	}
+	out.Close()
+	_ = os.Remove(dst)
+	return os.Rename(tmp, dst)
+}
+
+var (
+	procGetForegroundWindow = user32.NewProc("GetForegroundWindow")
+	procGetWindowRect       = user32.NewProc("GetWindowRect")
+	procGetClassNameW       = user32.NewProc("GetClassNameW")
+	procGetWindowThreadPID  = user32.NewProc("GetWindowThreadProcessId")
+	procMonitorFromWindow   = user32.NewProc("MonitorFromWindow")
+	procGetMonitorInfoW     = user32.NewProc("GetMonitorInfoW")
+)
+
+type monitorInfo struct {
+	CbSize  uint32
+	Monitor rect32
+	Work    rect32
+	Flags   uint32
+}
+
+// otherAppFullscreen reports whether some other program (a game, a video…)
+// covers the whole monitor, so the cat can step aside.
+func otherAppFullscreen() bool {
+	hwnd, _, _ := procGetForegroundWindow.Call()
+	if hwnd == 0 {
+		return false
+	}
+	buf := make([]uint16, 64)
+	procGetClassNameW.Call(hwnd, uintptr(unsafe.Pointer(&buf[0])), 64)
+	switch syscall.UTF16ToString(buf) {
+	case "Progman", "WorkerW", "Shell_TrayWnd":
+		return false
+	}
+	// Our own window? (Checked by process id. Do NOT use GetWindowText here:
+	// it sends a message to our own UI thread, which is waiting for this
+	// game thread, and the program freezes.)
+	var pid uint32
+	procGetWindowThreadPID.Call(hwnd, uintptr(unsafe.Pointer(&pid)))
+	if pid == uint32(os.Getpid()) {
+		return false
+	}
+	var r rect32
+	if ok, _, _ := procGetWindowRect.Call(hwnd, uintptr(unsafe.Pointer(&r))); ok == 0 {
+		return false
+	}
+	const monitorDefaultToNearest = 2
+	mon, _, _ := procMonitorFromWindow.Call(hwnd, monitorDefaultToNearest)
+	if mon == 0 {
+		return false
+	}
+	mi := monitorInfo{CbSize: uint32(unsafe.Sizeof(monitorInfo{}))}
+	if ok, _, _ := procGetMonitorInfoW.Call(mon, uintptr(unsafe.Pointer(&mi))); ok == 0 {
+		return false
+	}
+	m := mi.Monitor
+	return r.Left <= m.Left && r.Top <= m.Top && r.Right >= m.Right && r.Bottom >= m.Bottom
+}

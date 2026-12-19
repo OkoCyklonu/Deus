@@ -1,0 +1,104 @@
+package main
+
+import (
+	"bytes"
+	"embed"
+	"encoding/json"
+	"image"
+	"image/draw"
+	"image/png"
+
+	"github.com/hajimehoshi/ebiten/v2"
+)
+
+//go:embed assets/*
+var assetFS embed.FS
+
+// Anim is one looping pose. Variant "a" has open eyes the whole loop,
+// variant "b" (if present) contains a blink.
+type Anim struct {
+	Name   string
+	W, H   int
+	Frames int
+	FPS    float64
+	Blink  bool
+	img    map[byte][]*ebiten.Image
+	pix    map[byte]*image.NRGBA // CPU copy for click hit-testing
+}
+
+func (a *Anim) Frame(variant byte, i int) *ebiten.Image {
+	f, ok := a.img[variant]
+	if !ok {
+		f = a.img['a']
+	}
+	return f[i%len(f)]
+}
+
+// Opaque reports whether pixel (x,y) of frame i is visible.
+func (a *Anim) Opaque(variant byte, i, x, y int) bool {
+	p, ok := a.pix[variant]
+	if !ok {
+		p = a.pix['a']
+	}
+	if x < 0 || y < 0 || x >= a.W || y >= a.H {
+		return false
+	}
+	return p.NRGBAAt(i%a.Frames*a.W+x, y).A > 0
+}
+
+type metaEntry struct {
+	W      int     `json:"w"`
+	H      int     `json:"h"`
+	Frames int     `json:"frames"`
+	FPS    float64 `json:"fps"`
+	Blink  bool    `json:"blink"`
+}
+
+func loadPNG(name string) *image.NRGBA {
+	b, err := assetFS.ReadFile("assets/" + name)
+	if err != nil {
+		panic(err)
+	}
+	im, err := png.Decode(bytes.NewReader(b))
+	if err != nil {
+		panic(err)
+	}
+	n := image.NewNRGBA(im.Bounds())
+	draw.Draw(n, n.Bounds(), im, im.Bounds().Min, draw.Src)
+	return n
+}
+
+func loadImage(name string) *ebiten.Image {
+	return ebiten.NewImageFromImage(loadPNG(name))
+}
+
+func loadAnims() map[string]*Anim {
+	raw, err := assetFS.ReadFile("assets/anims.json")
+	if err != nil {
+		panic(err)
+	}
+	var meta map[string]metaEntry
+	if err := json.Unmarshal(raw, &meta); err != nil {
+		panic(err)
+	}
+	out := map[string]*Anim{}
+	for name, m := range meta {
+		a := &Anim{Name: name, W: m.W, H: m.H, Frames: m.Frames, FPS: m.FPS, Blink: m.Blink,
+			img: map[byte][]*ebiten.Image{}, pix: map[byte]*image.NRGBA{}}
+		variants := []byte{'a'}
+		if m.Blink {
+			variants = append(variants, 'b')
+		}
+		for _, v := range variants {
+			p := loadPNG(name + "_" + string(v) + ".png")
+			a.pix[v] = p
+			strip := ebiten.NewImageFromImage(p)
+			for i := 0; i < m.Frames; i++ {
+				r := image.Rect(i*m.W, 0, (i+1)*m.W, m.H)
+				a.img[v] = append(a.img[v], strip.SubImage(r).(*ebiten.Image))
+			}
+		}
+		out[name] = a
+	}
+	return out
+}

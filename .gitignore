@@ -1,0 +1,5 @@
+# duplikat folderu pendrive/ – generowany przy wydaniu
+Deus-pendrive.zip
+# środowisko budowania tworzone przez zbuduj.sh
+zrodla/program/_deps/
+zrodla/program/build/

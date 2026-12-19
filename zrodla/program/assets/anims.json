@@ -1,0 +1,65 @@
+{
+ "siedzi": {
+  "w": 76,
+  "h": 99,
+  "frames": 16,
+  "fps": 8,
+  "blink": true
+ },
+ "spi": {
+  "w": 89,
+  "h": 71,
+  "frames": 16,
+  "fps": 8,
+  "blink": false
+ },
+ "lewituje": {
+  "w": 85,
+  "h": 94,
+  "frames": 16,
+  "fps": 8,
+  "blink": false
+ },
+ "lezy": {
+  "w": 96,
+  "h": 63,
+  "frames": 16,
+  "fps": 8,
+  "blink": true
+ },
+ "czyta": {
+  "w": 78,
+  "h": 81,
+  "frames": 16,
+  "fps": 8,
+  "blink": true
+ },
+ "zagladanie": {
+  "w": 57,
+  "h": 88,
+  "frames": 16,
+  "fps": 8,
+  "blink": true
+ },
+ "macha": {
+  "w": 74,
+  "h": 84,
+  "frames": 16,
+  "fps": 8,
+  "blink": false
+ },
+ "idzie": {
+  "w": 85,
+  "h": 82,
+  "frames": 16,
+  "fps": 8,
+  "blink": true
+ },
+ "tylem": {
+  "w": 72,
+  "h": 84,
+  "frames": 16,
+  "fps": 8,
+  "blink": false
+ }
+}

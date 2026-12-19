@@ -1,0 +1,54 @@
+package main
+
+import (
+	"encoding/json"
+	"os"
+	"path/filepath"
+)
+
+// Config is what Deus remembers between runs.
+type Config struct {
+	Scale int `json:"scale"`
+	// FloorUp: how far above the bottom of the usable screen the cat sits (DIP).
+	FloorUp float64 `json:"floor_up"`
+	// X: last horizontal window position (DIP); -1 = not set.
+	X float64 `json:"x"`
+}
+
+func configPath() string {
+	d, err := os.UserConfigDir()
+	if err != nil {
+		return ""
+	}
+	return filepath.Join(d, "Deus", "config.json")
+}
+
+func loadConfig() Config {
+	c := Config{Scale: 2, FloorUp: 0, X: -1}
+	p := configPath()
+	if p == "" {
+		return c
+	}
+	b, err := os.ReadFile(p)
+	if err != nil {
+		return c
+	}
+	_ = json.Unmarshal(b, &c)
+	if c.Scale < 1 || c.Scale > 4 {
+		c.Scale = 2
+	}
+	if c.FloorUp < 0 {
+		c.FloorUp = 0
+	}
+	return c
+}
+
+func saveConfig(c Config) {
+	p := configPath()
+	if p == "" {
+		return
+	}
+	_ = os.MkdirAll(filepath.Dir(p), 0o755)
+	b, _ := json.MarshalIndent(c, "", "  ")
+	_ = os.WriteFile(p, b, 0o644)
+}

@@ -1,0 +1,82 @@
+# KONTYNUACJA: przeczytaj na początku nowej rozmowy
+
+Ten plik jest dla Claude'a w nowym czacie. Julka może po prostu napisać: „przeczytaj KONTYNUACJA.md w folderze APP/Deus i działamy dalej”.
+
+## Co to za projekt
+
+**Deus** to prezent, który Julka robi dla bliskiej osoby: animowany dymny kot-duszek (pixel art), który mieszka w rogu ekranu. Dostarczany na pendrivie. Osoba obdarowana ma **Debiana na Macu mini** (najpewniej Intel), **Omarchy** (Arch + Hyprland) na laptopie, a Julka testuje na **Windowsie** i **Linux Mincie**.
+
+Folder projektu u Julki: `C:\Users\julka\Desktop\APP\Deus` (Windows). Julka nie umie rysować; grafiki generuje w ChatGPT (testuje też PixelLab, Retro Diffusion, Ludo.ai). Rozmawiamy po polsku.
+
+## Stan na 19.12.2026
+
+- ✅ Program działa na **Windowsie i Mincie** (przetestowane przez Julkę).
+- ✅ Naprawiony błąd zawieszania na Windowsie po kliknięciu (opis niżej, w „Pułapkach”).
+- ⏳ Debian (Mac mini) i Omarchy jeszcze nie testowane.
+- ▶️ **Obecny etap: poprawianie animacji.** Julka chce, żeby wyglądały ładniej i naturalniej. Generuje klatki według `PROMPTY.md`. Pierwsza w kolejce jest animacja **chodu** (dotychczasowe próby: `pixel-art/proby-gpt/`; w drugiej nogi prawie się nie ruszały → zaproponowana metoda klatka po klatce albo PixelLab).
+
+## Najbliższe kroki
+
+1. Kiedy Julka przyśle klatki: wyciąć, zrobić pixel art w tej samej skali i palecie, ułożyć w pasek, dodać do programu, przebudować, wysłać nowe pliki do jej folderu (pendrive + zip).
+2. Zebrać od Julki uwagi z testów (tempo, częstotliwość zachowań, ruch ogona) i poprawić w kodzie.
+3. Pomysły: ziewanie, przeciąganie po przebudzeniu, zasypianie jako przejście, drganie uszu.
+4. Przed wręczeniem: test na Debianie/Omarchy (reguły Hyprlanda w `pendrive/Deus/Hyprland/` są niesprawdzone; składnia zależy od wersji Hyprlanda).
+
+## Jak to jest zbudowane
+
+**Program:** Go + Ebitengine v2.10.7, kod w `zrodla/program/`:
+
+| Plik | Co robi |
+|---|---|
+| `main.go` | start, jedna kopia naraz (port 127.0.0.1:47391), opcje okna (przezroczyste, bez ramki, zawsze na wierzchu, bez paska zadań, klasa X11 „Deus”) |
+| `pet.go` | maszyna stanów i zachowania, rysowanie, przeciąganie, cząsteczki („z”, serduszko) |
+| `menu.go` | menu pod prawym klikiem (etykiety to obrazki PNG w `assets/lbl_*.png`) |
+| `assets.go` | wczytywanie animacji z `assets/` (wbudowane w plik exe przez `embed`) |
+| `config.go` | `config.json` (skala, wysokość „podłogi”, pozycja x) |
+| `platform_windows.go` | obszar roboczy (bez paska zadań), autostart (rejestr + kopia do %LOCALAPPDATA%\Deus), wykrywanie pełnego ekranu innej aplikacji |
+| `platform_linux.go` | `_NET_WORKAREA` przez purego/libX11, autostart (`~/.config/autostart/deus.desktop` + kopia do `~/.local/share/deus/deus`) |
+| `zbuduj.sh` | **odtwarza całe środowisko i buduje 3 pliki** (sprawdzone 19.12) |
+
+**Stany kotka** (`pet.go`, `setState` i `pickNext`): `sit`, `lie`, `read`, `back`, `sleep`, `walk`, `float`, `peek` (wieloetapowy: idzie do prawej krawędzi, chowa się, zagląda, wraca), `wave` (po kliknięciu), `drag`. Wagi losowania są w `pickNext`, czasy trwania w `setState`, prędkość chodu w `walkSpeed()` (24 px sztuki/s × skala). Testowe zmienne środowiskowe: `DEUS_STATE=peek` wymusza stan na starcie, a `DEUS_SPEED=12` przyspiesza czas.
+
+**Animacje:** `assets/<nazwa>_a.png` (pasek klatek bez mrugania) i opcjonalnie `<nazwa>_b.png` (z mrugnięciem), opisane w `assets/anims.json`: `{"siedzi": {"w":..,"h":..,"frames":16,"fps":8,"blink":true}}`. Program przy każdym obiegu pętli losuje wariant b z prawdopodobieństwem 35%. Klatki muszą mieć ten sam rozmiar w obrębie paska. Kotek jest rysowany od dołu, wyśrodkowany (wyjątek: `zagladanie`, wyrównany do prawej krawędzi). Płótno ma 100×110 px sztuki (stałe `CW`, `CH` w `pet.go`).
+
+**Pipeline grafiki** (`zrodla/grafika/`, Python + Pillow + numpy + scipy):
+
+1. `extract.py`: tnie arkusz 3×3 (`koncepty/koncept_4_arkusz_poz.png`) na 9 póz i usuwa szachownicę (jasne, szare piksele połączone z brzegiem).
+2. `pixelize.py`: wspólna skala `SCALE = 96/465` (siedzący kot z arkusza ma 465 px → 96 px) i wspólna paleta 16 kolorów (13 z median-cut + 3 oliwkowe na książkę i liść), zapisana w `palette.npy`. **Nowe grafiki trzeba przeskalować tak, żeby kot miał ten sam rozmiar** co w arkuszu (porównać np. wysokość głowy), i zmapować na `palette.npy`.
+3. `anim.py`: robi z pojedynczej pozy 16 klatek. Konfiguracja `P` zawiera prostokąt ogona i jego falowanie, linię oddechu, prostokąty oczu do mrugania i łapkę do machania. Współrzędne są w pikselach pozy 96 px, przed paddingiem 3 px.
+
+Przy klatkach z generatora (prawdziwy ruch) zamiast `anim.py` należy: wyrównać klatki do wspólnej linii podłogi i środka, zmapować na paletę, ułożyć w pasek i ewentualnie dołożyć falowanie ogona z `anim.py` na każdą klatkę.
+
+**Pozy (nazwy plików):** siedzi, spi, lewituje, lezy, czyta, zagladanie, macha, idzie, tylem.
+
+## Środowisko budowania (ważne dla Claude'a)
+
+- W środowisku Claude'a **nie ma dostępu do proxy.golang.org ani do pobierania Godota/plików binarnych z GitHuba**. Działa za to git clone publicznych repozytoriów z GitHuba i pip.
+- Jest Go 1.24, a Ebitengine 2.10 wymaga 1.25, więc `zbuduj.sh` obniża dyrektywę `go` w zależnościach i łata jedno wywołanie `reflect.TypeAssert` w purego. **Zbudowanie nowego Go ze źródeł zostało zablokowane przez system uprawnień, więc nie próbować tego ponownie.** Uruchamianie pobranych narzędzi (np. `rsrc` do ikony exe) też zostało zablokowane, dlatego exe ma domyślną ikonę.
+- Uruchomienie: skopiuj `zrodla/program/` do środowiska i wykonaj `sh zbuduj.sh`. Wynik trafia do `build/`.
+- Test na Linuxie: `Xvfb :99` + `DISPLAY=:99 LIBGL_ALWAYS_SOFTWARE=1 ./build/deus-x86_64`, zrzuty przez `import -display :99 -window root`, klikanie przez python-xlib (XTEST). Przezroczystości nie da się tam sprawdzić (brak kompozytora).
+- Windowsa nie da się przetestować u Claude'a, więc testuje Julka.
+
+## Pułapki, na które już trafiliśmy
+
+- **Windows: nie wywoływać `GetWindowTextW` (ani niczego, co wysyła komunikaty) na własnym oknie z pętli gry.** Ebitengine ma osobny wątek UI i wątek gry, więc dochodzi do zakleszczenia i komunikatu „program nie odpowiada”. Własne okno rozpoznajemy po PID (`GetWindowThreadProcessId`).
+- Pliki na pendrivie (FAT32) tracą na Linuxie prawo wykonywania, dlatego jest `uruchom.sh` (uruchamiany przez `sh`), który kopiuje kotka do `~/.local/share/deus` i robi `chmod +x`.
+- GPT dodaje do grafik szachownicę „przezroczystości”. Trzeba prosić o jednolite białe tło.
+
+## Struktura folderu
+
+```
+Deus/
+  KONTYNUACJA.md   ← ten plik
+  PROMPTY.md       ← prompty do generatora + zasady
+  README.md        ← opis projektu dla ludzi
+  Deus-pendrive.zip
+  pendrive/Deus/   ← Windows/Deus.exe, Linux/(deus-x86_64, deus-arm64, uruchom.sh), Hyprland/, INSTRUKCJA.txt
+  koncepty/        ← koncepty 1–3 + arkusz 9 póz
+  pixel-art/       ← pozy/, animacje/, proby-gpt/, podglądy v1–v4
+  zrodla/program/  ← kod Go + assets + zbuduj.sh
+  zrodla/grafika/  ← extract.py, pixelize.py, anim.py, palette.npy
+  skrypty/         ← stare skrypty z etapu v3
+```
