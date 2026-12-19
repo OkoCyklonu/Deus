@@ -19,8 +19,8 @@ Prezent zrobiony samodzielnie: dymny kot-duszek, który mieszka w rogu ekranu, s
 | `pixel-art/proby-gpt/` | Próby wygenerowania chodu w ChatGPT |
 | `pixel-art/chod-pixellab/` | Surowe klatki chodu z PixelLab i podgląd stary/nowy |
 | `pixel-art/przeciaganie-pixellab/`, `pixel-art/stoi-pixellab/` | Surowe klatki przeciągania i wspólna poza „stoi” |
-| `pixel-art/{wstaje,ziewa,zasypia,myje}-pixellab/` | Surowe klatki pozostałych animacji |
-| `pixel-art/v5_dzien_kotka.gif` | Podgląd nowych animacji w jednym ciągu |
+| `pixel-art/*-pixellab/`, `pixel-art/bazy-256/` | Surowe klatki animacji i czyste pozy wyjściowe |
+| `pixel-art/v6_wszystkie_nowe.gif` | Podgląd nowych animacji w jednym ciągu |
 | `pixel-art/v1…v3` | Wcześniejsze próby (historia projektu) |
 | `zrodla/program/` | Kod programu (Go + Ebitengine) z grafikami |
 | `zrodla/grafika/` | Skrypty Pythona: wycinanie póz z arkusza, konwersja na pixel art, animacje |
@@ -28,21 +28,21 @@ Prezent zrobiony samodzielnie: dymny kot-duszek, który mieszka w rogu ekranu, s
 
 ## Pozy i animacje
 
-| Poza | Plik | Animacja | Kiedy się pojawia |
-|---|---|---|---|
-| Siedzi | `siedzi` | ogon, oddech, mruganie | najczęściej, w przerwach |
-| Leży | `lezy` | ogon, oddech, mruganie | odpoczynek |
-| Czyta książkę | `czyta` | ogon, oddech, mruganie | losowo i z menu |
-| Śpi | `spi` | oddech, dymek, unoszące się „z” | losowo, częściej po ok. 4 min czuwania |
-| Lewituje | `lewituje` | ogon + unoszenie się | losowo i przy przeciąganiu |
-| Zagląda zza rogu | `zagladanie` | ogon, mruganie, wysuwanie się | wychodzi za prawą krawędź ekranu i zagląda |
-| Macha łapką | `macha` | ruch łapki, ogon, serduszko | po kliknięciu |
-| Idzie | `idzie` | prawdziwy krok (8 klatek z PixelLab), ogon, mruganie | spacery wzdłuż dołu ekranu |
-| Przeciąga się | `przeciaga` | 17 klatek z PixelLab, jednorazowo | po przebudzeniu, losowo i z menu |
-| Ziewa | `ziewa` | jednorazowo | losowo i zwykle przed snem |
-| Myje łapkę | `myje` | jednorazowo | losowo |
-| Przejścia | `staje`, `siada`, `wstaje`, `zasypia`, `budzi` | jednorazowo | automatycznie między pozami |
-| Tyłem | `tylem` | ogon | „patrzy w ekran” |
+| Animacja | Pliki | Kiedy się pojawia |
+|---|---|---|
+| Siedzi | `siedzi` | najczęściej, w przerwach |
+| Kładzie się, leży, podnosi się | `kladzie`, `lezy`, `podnosi` | odpoczynek |
+| Wyciąga książkę, czyta, odkłada | `ksiazka`, `czyta`, `odklada` | losowo i z menu |
+| Odwraca się, siedzi tyłem, wraca | `odwraca`, `tylem`, `wraca` | „patrzy w ekran” |
+| Wzlatuje, lewituje, ląduje | `wzlatuje`, `lewituje`, `laduje` | losowo i przy przeciąganiu myszą |
+| Ziewa, zasypia, śpi, budzi się | `ziewa`, `zasypia`, `spi`, `budzi` | losowo, częściej po ok. 4 min czuwania, i z menu |
+| Wstaje, idzie, zatrzymuje się, siada | `wstaje`, `idzie`, `staje`, `siada` | spacery wzdłuż dołu ekranu |
+| Przeciąga się | `przeciaga` | po przebudzeniu, losowo i z menu |
+| Myje łapkę | `myje` | losowo |
+| Macha łapką | `macha` | po kliknięciu (plus serduszko) |
+| Wychyla się zza rogu, rozgląda, chowa | `wychyla`, `zagladanie`, `chowa` | przy prawej krawędzi ekranu |
+
+Wszystkie klatki pochodzą z PixelLab i mają żywy, dymny ogon. Pozy spoczynkowe mają wariant `_b` z mrugnięciem.
 
 ## Sterowanie
 
@@ -83,6 +83,7 @@ Program (`zrodla/program/`): `sh zbuduj.sh` pobiera zależności przez git, przy
 - **19.12:** nowy chód z prawdziwych klatek, prędkość dopasowana do kroku; zaglądający kotek dotyka krawędzi ekranu (wcześniej zostawała przerwa).
 - **19.12:** przeciąganie się jako osobna animacja.
 - **19.12:** wstawanie, siadanie, zatrzymywanie się, ziewanie, zasypianie, budzenie i mycie łapki; płynne przejścia między pozami.
+- **19.12:** wszystkie stare pozy zastąpione nowymi animacjami (bez resztek szachownicy), płynne przejścia do każdej pozy, prawdziwe wychylanie się zza rogu.
 
 ## Do zrobienia przed wręczeniem
 

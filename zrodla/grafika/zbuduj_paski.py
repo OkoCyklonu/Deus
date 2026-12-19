@@ -1,4 +1,4 @@
-"""Składa wszystkie animacje jednorazowe z klatek PixelLab i wpisuje je do anims.json.
+"""Składa wszystkie animacje (poza chodem, patrz chod.py) z klatek PixelLab i wpisuje je do anims.json.
 
     python3 zrodla/grafika/zbuduj_paski.py
 
@@ -8,7 +8,7 @@ i końcowa leżą od środka paska; program przesuwa o tyle okno.
 """
 import json
 from pathlib import Path
-from PIL import Image, ImageFilter
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 from klatki import ROOT, FUR, OLIVE, leaf_mask, nearest
 
 ART = ROOT / 'pixel-art'
@@ -18,6 +18,20 @@ OX = 128
 TONGUE, MOUTH = (196, 98, 92), (70, 24, 28)
 
 STOI = ART / 'stoi-pixellab/stoi_baza.png'
+# Pętle spoczynkowe. eyes: elipsy oczu na surowej klatce (x, y, rx, ry).
+#   Wariant a ma oczy z klatki 0 (zawsze otwarte), wariant b zostawia mrugnięcie generatora;
+#   "lids" dorysowuje mrugnięcie tam, gdzie generator go nie dał.
+LOOPS = {
+    'siedzi': dict(fps=5.5, eyes=[(133, 117, 18, 17), (176, 120.5, 11.5, 16)], lids={3: 'half', 4: 'closed', 5: 'half'}),
+    'tylem': dict(fps=5),
+    'lezy': dict(fps=5, eyes=[(95, 214, 19, 15), (139, 198, 12, 18)], blink=True),
+    'czyta': dict(fps=5, eyes=[(139, 148, 17, 15), (183, 144, 13, 16)], blink=True),
+    'spi': dict(fps=4),
+    'lewituje': dict(fps=6, air=True),
+    'zagladanie': dict(src='zaglada', fps=5, eyes=[(157, 163, 16, 14), (186, 140, 9, 15)], blink=True, wall=190),
+}
+W8 = list(range(9))
+MACH = [0, 1, 2, 3, 4, 5, 4, 3, 2, 3, 4, 5, 6, 7, 8]
 ZAS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
 ZAS_DY = {2: 2, 3: 12, 4: 22, 5: 24, 6: 10, 7: -2, 8: -3, 9: -3, 10: -2, 11: -1}  # kot unosił się nad podłogę
 MYJE = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
@@ -59,6 +73,26 @@ LEAF = {
 }
 
 
+# Okładka książki na klatkach ksiazka-pixellab (generator zrobił ją brązową).
+BOOK = {
+    2: [(84, 176), (98, 160), (102, 165), (102, 205), (92, 214), (84, 218)],
+    3: [(90, 156), (95, 158), (96, 185), (88, 212), (82, 214), (81, 175), (88, 170)],
+    4: [(130, 144), (157, 178), (162, 181), (150, 214), (138, 218), (124, 195), (133, 185), (131, 171), (124, 168)],
+    5: [(153, 147), (180, 179), (190, 180), (184, 205), (176, 217), (167, 218), (150, 195), (153, 188), (154, 176), (146, 168)],
+}
+
+
+def paint_book(im, poly):
+    m = Image.new('L', im.size)
+    ImageDraw.Draw(m).polygon(poly, fill=255)
+    px, M = im.load(), m.load()
+    for y in range(im.height):
+        for x in range(im.width):
+            r, g, b, a = px[x, y]
+            if M[x, y] and a and 36 < (r + g + b) / 3 < 112:
+                px[x, y] = (r, round(r * .95), round(r * .55), a)
+
+
 def paint_leaf(im, box):
     cx, cy, rx, ry = box[0], box[1], box[2] * .84, box[3] * .84
     px = im.load()
@@ -67,6 +101,65 @@ def paint_leaf(im, box):
             r, g, b, a = px[x, y]
             if a and ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1 and 36 < (r + g + b) / 3 < 112:
                 px[x, y] = (r, round(r * .95), round(r * .55), a)
+
+
+ANIMS.update({
+    'macha': dict(src='macha-pixellab/klatki', seq=MACH, a='siedzi', b='siedzi', mouth=True,
+                  ms=[90, 120] + [140] * 10 + [130, 130, 130]),
+    'kladzie': dict(src='kladzie-pixellab/klatki', seq=W8, a='siedzi', b='lezy',
+                    ms=[130, 130, 130, 140, 140, 150, 140, 140, 140]),
+    'podnosi': dict(src='kladzie-pixellab/klatki', seq=W8[::-1], a='lezy', b='siedzi',
+                    ms=[130, 120, 120, 140, 130, 130, 120, 120, 120]),
+    'ksiazka': dict(src='ksiazka-pixellab/klatki', seq=W8, a='siedzi', b='czyta',
+                    ms=[130, 160, 180, 180, 200, 200, 180, 160, 160]),
+    'odklada': dict(src='ksiazka-pixellab/klatki', seq=W8[::-1], a='czyta', b='siedzi',
+                    ms=[130, 130, 150, 170, 170, 160, 160, 140, 120]),
+    'wzlatuje': dict(src='wzlatuje-pixellab/klatki', seq=W8, a='siedzi', b='lewituje',
+                     ms=[130, 180, 170, 160, 150, 150, 150, 150, 150]),
+    'laduje': dict(src='wzlatuje-pixellab/klatki', seq=W8[::-1], a='lewituje', b='siedzi',
+                   ms=[110, 110, 110, 110, 120, 130, 140, 150, 120]),
+    'odwraca': dict(src='odwraca-pixellab/klatki', seq=W8, dy={4: 5, 5: 5, 6: 2}, a='siedzi', b='tylem',
+                    ms=[120, 130, 130, 130, 130, 130, 130, 130, 130]),
+    'wraca': dict(src='odwraca-pixellab/klatki', seq=W8[::-1], dy={4: 5, 5: 5, 6: 2}, a='tylem', b='siedzi',
+                  ms=[120, 120, 130, 130, 130, 130, 130, 130, 120]),
+    'wychyla': dict(src='wychyla-pixellab/klatki', seq=W8[1:], dy={2: 40, 3: 34, 4: 24, 5: 6}, b='zagladanie',
+                    wall=190, ms=[100, 220, 260, 200, 140, 130, 130, 130]),
+    'chowa': dict(src='wychyla-pixellab/klatki', seq=W8[:0:-1], dy={2: 40, 3: 34, 4: 24, 5: 6}, a='zagladanie',
+                  wall=190, ms=[100, 90, 90, 90, 90, 90, 90, 100]),
+})
+_KL = {1: (144, 192.5, 14, 12), 2: (124.5, 190, 14, 11), 3: (102, 213, 12, 8)}
+_KS = {1: (144, 191.5, 14, 12), 2: (142, 188, 11, 11), 3: (145, 181, 11, 5)}
+_WZ = {1: (152, 186.5, 12, 7), 3: (158, 183, 11, 8), **_r({4: (160.5, 175.5), 5: (160, 175.5), 6: (160, 175.5),
+                                                          7: (160, 175.5)}, 12, 10.5)}
+_OD = {1: (127, 183, 14, 10.5), 2: (89, 168, 8.5, 12)}
+LEAF.update({
+    'siedzi': _r({i: (144, 192) for i in range(9)}, 14.5, 12.5),
+    'macha': _r({i: (144, 191.7) for i in range(1, 8)}, 14.5, 12.5),
+    'lewituje': _r({i: (160.5, 174.5) for i in range(8)}, 11.5, 10.5),
+    'kladzie': _KL, 'podnosi': _KL, 'ksiazka': _KS, 'odklada': _KS, 'wzlatuje': _WZ, 'laduje': _WZ,
+    'odwraca': _OD, 'wraca': _OD,
+})
+
+
+def open_eyes(im, base, eyes):
+    """Wkleja oczy z klatki bazowej, żeby w zwykłej pętli kot nie mrugał."""
+    m = Image.new('L', im.size)
+    d = ImageDraw.Draw(m)
+    for x, y, rx, ry in eyes:
+        d.ellipse((x - rx, y - ry, x + rx, y + ry), fill=255)
+    im.paste(base, (0, 0), m)
+
+
+def lids(im, eyes, how):
+    d = ImageDraw.Draw(im)
+    fur, line = (74, 54, 47, 255), (40, 27, 26, 255)
+    for x, y, rx, ry in eyes:
+        if how == 'closed':
+            d.ellipse((x - rx, y - ry, x + rx, y + ry), fill=fur)
+            d.arc((x - rx + 1, y - ry * .55, x + rx - 1, y + ry * .62), 15, 165, fill=line, width=4)
+        else:
+            d.pieslice((x - rx, y - ry, x + rx, y + ry), 180, 360, fill=fur)
+            d.line((x - rx + 1, y, x + rx - 1, y), fill=line, width=4)
 
 
 def clean(im, least=60):
@@ -94,14 +187,26 @@ def mask(im, test):
     return m.resize((202, 101), Image.BOX).load()
 
 
-def convert(path, dx=0, dy=0, mouth=False, leafbox=None):
+def convert(path, dx=0, dy=0, mouth=False, leafbox=None, edit=None, wall=None):
     src = Image.open(path).convert('RGBA')
+    if wall:
+        src.paste((0, 0, 0, 0), (wall, 0, src.width, src.height))
     clean(src)
+    if edit:
+        edit(src)
+    if 'ksiazka' in str(path) and int(Path(path).stem) in BOOK:
+        paint_book(src, BOOK[int(Path(path).stem)])
     if leafbox:
         paint_leaf(src, leafbox)
     im = Image.new('RGBA', (CW, CH))
     im.paste(src, (OX + dx, dy))
-    leaf = leaf_mask(im).resize((202, 101), Image.BOX).load()
+    leaf = leaf_mask(im)
+    if leafbox and 'ksiazka' not in str(path):  # tylko liść, bez koralików przy pasku
+        x, y, rx, ry = leafbox
+        only = Image.new('L', im.size)
+        ImageDraw.Draw(only).ellipse((OX + dx + x - rx, dy + y - ry, OX + dx + x + rx, dy + y + ry), fill=255)
+        leaf = ImageChops.multiply(leaf, only)
+    leaf = leaf.resize((202, 101), Image.BOX).load()
     red = mask(im, lambda r, g, b: r > 130 and r - g > 70) if mouth else None
     dark = mask(im, lambda r, g, b: r < 130 and r - g > 26 and g < 32) if mouth else None
     im.putalpha(im.getchannel('A').filter(ImageFilter.MinFilter(3)))
@@ -130,11 +235,12 @@ META = json.loads((ASSETS / 'anims.json').read_text())
 
 
 def rest(name):
+    if name in META and name in LOOPS:
+        m = META[name]
+        return Image.open(ASSETS / f'{name}_a.png').convert('RGBA').crop((0, 0, m['w'], m['h'])), m['in']
     """Pierwsza klatka pozy spoczynkowej i położenie jej środka."""
-    if name == 'stoi':
-        return None
     m = META[name]
-    return Image.open(ASSETS / f'{name}_a.png').convert('RGBA').crop((0, 0, m['w'], m['h']))  # klatka 0
+    return Image.open(ASSETS / f'{name}_a.png').convert('RGBA').crop((0, 0, m['w'], m['h'])), 0
 
 
 def align(frame, ref):
@@ -143,8 +249,8 @@ def align(frame, ref):
     f, r = frame.convert('L').load(), ref.convert('L').load()
     fa, ra = frame.getchannel('A').load(), ref.getchannel('A').load()
     best = None
-    y0 = bx[3] - ref.height                # ta sama podłoga
-    for x0 in range(bx[0] - rb[0] - 4, bx[0] - rb[0] + 5):
+    y0 = bx[3] - rb[3]                     # ta sama podłoga
+    for x0 in range(bx[0] - rb[0] - 5, bx[0] - rb[0] + 6):
         e = 0
         for y in range(rb[1], rb[3], 2):
             for x in range(rb[0], rb[2], 2):
@@ -158,6 +264,53 @@ def align(frame, ref):
     return out, best[1] + ref.width // 2
 
 
+FLOOR = convert(ART / 'siedzi-pixellab/klatki/0.png').getbbox()[3]
+WALL_X = int((OX + 190) * 202 / CW)
+
+for name, L in LOOPS.items():
+    d = ART / f"{L.get('src', name)}-pixellab/klatki"
+    base = Image.open(d / '0.png').convert('RGBA')
+    eyes = L.get('eyes', [])
+    strips = {'a': [], 'b': []}
+    for i in range(8):
+        def ed_a(im):
+            if i and eyes:
+                open_eyes(im, base, eyes)
+
+        def ed_b(im):
+            if 'lids' in L:
+                ed_a(im)
+                if i in L['lids']:
+                    lids(im, eyes, L['lids'][i])
+        lb = LEAF.get(name, {}).get(i)
+        strips['a'].append(convert(d / f'{i}.png', leafbox=lb, edit=ed_a, wall=L.get('wall')))
+        if eyes:
+            strips['b'].append(convert(d / f'{i}.png', leafbox=lb, edit=ed_b, wall=L.get('wall')))
+    allf = strips['a'] + strips['b']
+    bb = [f.getbbox() for f in allf]
+    x0, x1 = min(q[0] for q in bb) - 1, max(q[2] for q in bb) + 1
+    y0, y1 = min(q[1] for q in bb) - 1, max(q[3] for q in bb)
+    if L.get('air'):
+        y1 = FLOOR
+    if L.get('wall'):
+        y1 = WALL_FLOOR = bb[0][3]
+    if L.get('wall'):
+        x1 = WALL_X
+    elif (x1 - x0) % 2:
+        x1 += 1
+    w, h = x1 - x0, y1 - y0
+    for v, fr in strips.items():
+        if fr:
+            strip = Image.new('RGBA', (w * 8, h))
+            for i, f in enumerate(fr):
+                strip.paste(f.crop((x0, y0, x1, y1)), (i * w, 0))
+            strip.save(ASSETS / f'{name}_{v}.png')
+            strip.save(ART / f'animacje/{name}_{v}.png')
+    off = 0 if L.get('wall') else (bb[0][0] + bb[0][2]) // 2 - (x0 + w // 2)
+    META[name] = {'w': w, 'h': h, 'frames': 8, 'fps': L['fps'], 'blink': bool(eyes), 'in': off, 'out': off}
+    print(f'{name}: {w}x{h} srodek={off}', 'dol', {q[3] - y0 for q in bb}, 'lisc',
+          [sum(1 for q in f.getdata() if q[3] and q[:3] in OLIVE) for f in strips['a']])
+
 stoi = convert(STOI)
 b = stoi.getbbox()
 STOI_X = (b[0] + b[2]) // 2
@@ -167,23 +320,35 @@ for name, A in ANIMS.items():
     for i in A['seq']:
         if i not in cache:
             cache[i] = convert(ART / A['src'] / f'{i}.png', A.get('dx', 0),
-                               A.get('dy', {}).get(i, 0), A.get('mouth', False), LEAF.get(name, {}).get(i))
+                               A.get('dy', {}).get(i, 0), A.get('mouth', False), LEAF.get(name, {}).get(i), wall=A.get('wall'))
         fr.append(cache[i])
     pos = {}
+    if A.get('wall'):  # przy krawędzi ekranu: pasek kończy się równo na ścianie
+        ref = rest('zagladanie')[0]
+        k = 0 if A.get('a') else -1
+        f = Image.new('RGBA', fr[k].size)
+        f.paste(ref, (WALL_X - ref.width, WALL_FLOOR - ref.height))
+        fr[k] = f
     for key, k in (('a', 0), ('b', -1)):
+        if A.get('wall'):
+            break
         ref = A.get(key)
         if ref == 'stoi':
             fr[k], pos[key] = stoi, STOI_X
         elif ref:
-            fr[k], pos[key] = align(fr[k], rest(ref))
+            img, off = rest(ref)
+            fr[k], c = align(fr[k], img)
+            pos[key] = c + off
         else:
             q = fr[k].getbbox()
             pos[key] = (q[0] + q[2]) // 2
-    bb = [f.getbbox() for f in fr]
+    bb = [f.getbbox() or (WALL_X - 2, 80, WALL_X, 90) for f in fr]
     x0, x1 = min(q[0] for q in bb) - 1, max(q[2] for q in bb) + 1
     y0, y1 = min(q[1] for q in bb) - 1, max(q[3] for q in bb)
     if (x1 - x0) % 2:
         x1 += 1
+    if A.get('wall'):
+        x1, y1 = WALL_X, WALL_FLOOR
     w, h = x1 - x0, y1 - y0
     strip = Image.new('RGBA', (w * len(fr), h))
     for i, f in enumerate(fr):
@@ -193,9 +358,9 @@ for name, A in ANIMS.items():
     mid = x0 + w // 2
     assert len(A['ms']) == len(fr), (name, len(A['ms']), len(fr))
     META[name] = {'w': w, 'h': h, 'frames': len(fr), 'fps': 8, 'blink': False, 'once': True,
-                  'in': pos['a'] - mid, 'out': pos['b'] - mid, 'ms': A['ms']}
+                  'in': pos.get('a', mid) - mid, 'out': pos.get('b', mid) - mid, 'ms': A['ms']}
     green = [sum(1 for q in f.getdata() if q[3] and q[:3] in OLIVE) for f in fr]
-    print(f"{name}: {w}x{h} klatek={len(fr)} in={pos['a']-mid} out={pos['b']-mid} czas={sum(A['ms'])/1000}s")
+    print(f"{name}: {w}x{h} klatek={len(fr)} in={META[name]['in']} out={META[name]['out']} czas={sum(A['ms'])/1000}s")
     print('   dol', [q[3] - y0 for q in bb], 'lisc', green)
 
 txt = ',\n'.join(f' {json.dumps(k)}: {json.dumps(v)}' for k, v in META.items())

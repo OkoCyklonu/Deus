@@ -13,11 +13,11 @@ Folder projektu u Julki: `C:\Users\julka\Desktop\APP\Deus` (Windows). Julka nie 
 - ✅ Program działa na **Windowsie i Mincie** (przetestowane przez Julkę).
 - ✅ Naprawiony błąd zawieszania na Windowsie po kliknięciu (opis niżej, w „Pułapkach”).
 - ⏳ Debian (Mac mini) i Omarchy jeszcze nie testowane.
-- ▶️ **Obecny etap: poprawianie animacji.** Julka chce, żeby wyglądały ładniej i naturalniej. Generuje klatki według `PROMPTY.md`. **Chód jest gotowy** (PixelLab, 8 klatek, wstawiony do programu i sprawdzony na Mincie). **Gotowe są też:** przeciąganie, wstawanie, siadanie, zatrzymywanie się, ziewanie, zasypianie, budzenie i mycie łapki (podgląd: `pixel-art/v5_dzien_kotka.gif`). Nowego `Deus.exe` nikt jeszcze nie uruchomił na Windowsie.
+- ▶️ **Obecny etap: poprawianie animacji.** Julka chce, żeby wyglądały ładniej i naturalniej. Generuje klatki według `PROMPTY.md`. **Chód jest gotowy** (PixelLab, 8 klatek, wstawiony do programu i sprawdzony na Mincie). **Gotowe są też:** przeciąganie, wstawanie, siadanie, zatrzymywanie się, ziewanie, zasypianie, budzenie i mycie łapki (podgląd: `pixel-art/v6_wszystkie_nowe.gif`). Nowego `Deus.exe` nikt jeszcze nie uruchomił na Windowsie.
 
 ## Najbliższe kroki
 
-1. Wybrać z Julką listę dodatkowych animacji (zostało 30 generacji PixelLab). Metoda: patrz „Metoda PixelLab”. Wspólna poza „stoi”: `pixel-art/stoi-pixellab/stoi_baza.png`. Nadal bez płynnego przejścia są: leży, czyta, lewituje, tyłem, macha.
+1. Wybrać z Julką listę dodatkowych animacji (zostało 16 generacji PixelLab). Metoda: patrz „Metoda PixelLab”. Wspólna poza „stoi”: `pixel-art/stoi-pixellab/stoi_baza.png`. Wszystkie pozy mają już nowe animacje i płynne przejścia.
    Jeśli klatki przyjdą z innego generatora: wyciąć, zrobić pixel art w tej samej skali i palecie, ułożyć w pasek, dodać do programu, przebudować, wysłać nowe pliki do jej folderu (pendrive + zip).
 2. Zebrać od Julki uwagi z testów (tempo, częstotliwość zachowań, ruch ogona) i poprawić w kodzie.
 3. Pomysł: drganie uszu.
@@ -38,9 +38,9 @@ Folder projektu u Julki: `C:\Users\julka\Desktop\APP\Deus` (Windows). Julka nie 
 | `platform_linux.go` | `_NET_WORKAREA` przez purego/libX11, autostart (`~/.config/autostart/deus.desktop` + kopia do `~/.local/share/deus/deus`) |
 | `zbuduj.sh` | **odtwarza całe środowisko i buduje 3 pliki** (sprawdzone 19.12) |
 
-**Stany kotka** (`pet.go`, `setState` i `pickNext`): `sit`, `lie`, `read`, `back`, `sleep`, `walk`, `float`, `peek` (wieloetapowy: idzie do prawej krawędzi, chowa się, zagląda, wraca), `wave` (po kliknięciu), `stretch`, `yawn`, `wash`, `drag` oraz przejścia `stop`, `standup`, `sitdown`, `doze`, `wake`.
+**Stany kotka** (`pet.go`, `setState` i `pickNext`): `sit`, `lie`, `read`, `back`, `sleep`, `walk`, `float`, `peek` (wieloetapowy: idzie do prawej krawędzi, chowa się, zagląda, wraca), `wave` (po kliknięciu), `stretch`, `yawn`, `wash`, `drag` oraz przejścia (`wayIn`/`wayOut`): `standup`/`sitdown`, `doze`/`wake`, `liedown`/`getup`, `takebook`/`putbook`, `turnaway`/`turnback`, `liftoff`/`land` i `stop`.
 
-**Postawy:** każdy stan jest siedzący, stojący albo śpiący (`posture`). `p.do("stan", ...)` ustawia kolejkę i sam dokłada przejścia, np. ze snu `p.do("stretch", "sit")` daje: budzi się → wstaje → przeciąga się → siada → siedzi. Dzięki temu każdą animację można wywołać w dowolnym momencie. `setState` przełącza natychmiast, bez przejść (przeciąganie myszą, testy). Wagi losowania są w `pickNext`, czasy trwania w `setState`, prędkość chodu w `walkArt` (40 px sztuki/s × skala; musi pasować do paska: łapa cofa się o 6,7 px na klatkę × 6 fps). Testowe zmienne środowiskowe: `DEUS_STATE=peek` wymusza stan na starcie, a `DEUS_SPEED=12` przyspiesza czas.
+**Postawy:** siedzenie jest węzłem, a każda inna postawa (stoi, śpi, leży, czyta, tyłem, w powietrzu) ma z niego wejście i wyjście (`posture`). `p.do("stan", ...)` ustawia kolejkę i sam dokłada przejścia, np. ze snu `p.do("stretch", "sit")` daje: budzi się → wstaje → przeciąga się → siada → siedzi. Dzięki temu każdą animację można wywołać w dowolnym momencie. `setState` przełącza natychmiast, bez przejść (przeciąganie myszą, testy). Wagi losowania są w `pickNext`, czasy trwania w `setState`, prędkość chodu w `walkArt` (40 px sztuki/s × skala; musi pasować do paska: łapa cofa się o 6,7 px na klatkę × 6 fps). Testowe zmienne środowiskowe: `DEUS_STATE=peek` wymusza stan na starcie, a `DEUS_SPEED=12` przyspiesza czas.
 
 **Animacje:** `assets/<nazwa>_a.png` (pasek klatek bez mrugania) i opcjonalnie `<nazwa>_b.png` (z mrugnięciem), opisane w `assets/anims.json`: `{"siedzi": {"w":..,"h":..,"frames":16,"fps":8,"blink":true}}`. Program przy każdym obiegu pętli losuje wariant b z prawdopodobieństwem 35%. Animacje jednorazowe mają `"once": true` (zatrzymują się na ostatniej klatce i ustawiają `p.animDone`) oraz opcjonalnie `"ms": [...]`, czyli czas każdej klatki. Klatki muszą mieć ten sam rozmiar w obrębie paska. Kotek jest rysowany od dołu, wyśrodkowany (wyjątek: `zagladanie`, wyrównany do prawej krawędzi). Płótno ma 100×110 px sztuki (stałe `CW`, `CH` w `pet.go`).
 
@@ -48,7 +48,7 @@ Folder projektu u Julki: `C:\Users\julka\Desktop\APP\Deus` (Windows). Julka nie 
 
 1. `extract.py`: tnie arkusz 3×3 (`koncepty/koncept_4_arkusz_poz.png`) na 9 póz i usuwa szachownicę (jasne, szare piksele połączone z brzegiem).
 2. `pixelize.py`: wspólna skala `SCALE = 96/465` (siedzący kot z arkusza ma 465 px → 96 px) i wspólna paleta 16 kolorów (13 z median-cut + 3 oliwkowe na książkę i liść), zapisana w `palette.npy`. **Nowe grafiki trzeba przeskalować tak, żeby kot miał ten sam rozmiar** co w arkuszu (porównać np. wysokość głowy), i zmapować na `palette.npy`.
-3. `anim.py`: robi z pojedynczej pozy 16 klatek. Konfiguracja `P` zawiera prostokąt ogona i jego falowanie, linię oddechu, prostokąty oczu do mrugania i łapkę do machania. Współrzędne są w pikselach pozy 96 px, przed paddingiem 3 px.
+3. `anim.py` (**nieużywany od 19.12**, wszystkie paski robi `zbuduj_paski.py`): robił z pojedynczej pozy 16 klatek. Konfiguracja `P` zawiera prostokąt ogona i jego falowanie, linię oddechu, prostokąty oczu do mrugania i łapkę do machania. Współrzędne są w pikselach pozy 96 px, przed paddingiem 3 px.
 
 Przy klatkach z generatora (prawdziwy ruch) zamiast `anim.py` należy: wyrównać klatki do wspólnej linii podłogi i środka, zmapować na paletę, ułożyć w pasek i ewentualnie dołożyć falowanie ogona z `anim.py` na każdą klatkę.
 
@@ -57,10 +57,10 @@ Przy klatkach z generatora (prawdziwy ruch) zamiast `anim.py` należy: wyrówna�
 1. Wyciąć pozę z `koncepty/koncept_4_arkusz_poz.png` w pełnej jakości (nie z `pozy/`, tam jest tylko 80–96 px), usunąć szachownicę, zmniejszyć do płótna 256×256.
 2. `animate_image_pixminimax`, 8 klatek, ten sam obrazek jako pierwsza i ostatnia klatka (pętla się domyka). Koszt: 1 generacja.
 3. `zrodla/grafika/chod.py` (sam Pillow): skala, paleta, przywrócenie zieleni liścia (generator ją gubi), mruganie. Surowe klatki: `pixel-art/chod-pixellab/klatki/`.
-4. Wszystkie animacje jednorazowe składa `python3 zrodla/grafika/zbuduj_paski.py` (tabela `ANIMS`: klatki, czasy, poza początkowa i końcowa; `LEAF`: położenie liścia, gdy generator zgubi zieleń). Skrypt podmienia skrajne klatki na dokładną pozę spoczynkową i wpisuje do `anims.json` pola `in`/`out` (przesunięcie pozy od środka paska), więc przejścia są identyczne co do piksela. Pozy z arkusza wycina `wytnij.py`. Siadanie to wstawanie od tyłu, a budzenie to zasypianie od tyłu.
+4. Wszystkie animacje jednorazowe składa `python3 zrodla/grafika/zbuduj_paski.py` (tabela `ANIMS`: klatki, czasy, poza początkowa i końcowa; `LEAF`: położenie liścia, gdy generator zgubi zieleń). Skrypt podmienia skrajne klatki na dokładną pozę spoczynkową i wpisuje do `anims.json` pola `in`/`out` (przesunięcie pozy od środka paska), więc przejścia są identyczne co do piksela. Pozy z arkusza wycina `wytnij.py`. Wyjścia z póz to wejścia puszczone od tyłu (siadanie = wstawanie, budzenie = zasypianie itd.). Tabela `LOOPS` opisuje pętle spoczynkowe. Czyste pozy wyjściowe 256 px są w `pixel-art/bazy-256/` (wszystkie na wspólnej podłodze y=252); zaglądanie generowano razem ze ścianą od x=190, którą skrypt odcina.
 5. Koszty: 8 klatek = 1 generacja, 16 klatek = 2.
 
-Plan próbny PixelLab: 19.12.2026 zostało 30 z 40 generacji; bez dźwięków i muzyki. **Uwaga:** `anim.py` nadal umie wygenerować stary pasek `idzie`; nie nadpisywać nim nowego.
+Plan próbny PixelLab: 19.12.2026 zostało 16 z 40 generacji; bez dźwięków i muzyki. **Uwaga:** `anim.py` nadal umie wygenerować stary pasek `idzie`; nie nadpisywać nim nowego.
 
 **Pozy (nazwy plików):** siedzi, spi, lewituje, lezy, czyta, zagladanie, macha, idzie, tylem.
 

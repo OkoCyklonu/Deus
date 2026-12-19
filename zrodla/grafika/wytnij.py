@@ -26,14 +26,40 @@ def components(points):
         yield comp
 
 
+def defringe(im):
+    """Zdejmuje jasną, szarawą obwódkę, która została po szachownicy."""
+    p, (w, h) = im.load(), im.size
+    for _ in range(5):
+        kill = []
+        for y in range(h):
+            for x in range(w):
+                r, g, b, a = p[x, y]
+                if not a:
+                    continue
+                edge = any(not (0 <= x + i < w and 0 <= y + j < h) or not p[x + i, y + j][3]
+                           for i, j in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+                # futro i dym są ciepłe (r-b duże); resztki tła są jasne i prawie szare
+                if edge and (r + g + b) / 3 > 120 and r - b < 45:
+                    kill.append((x, y))
+        for q in kill:
+            p[q] = (0, 0, 0, 0)
+        if not kill:
+            break
+    edge = [(x, y) for y in range(h) for x in range(w) if p[x, y][3] and
+            any(not (0 <= x + i < w and 0 <= y + j < h) or not p[x + i, y + j][3]
+                for i, j in ((1, 0), (-1, 0), (0, 1), (0, -1)))]
+    for q in edge:  # ostatni, wymieszany z tłem piksel
+        p[q] = (0, 0, 0, 0)
+
+
 def cut(name):
     im = Image.open(ROOT / 'koncepty/koncept_4_arkusz_poz.png').convert('RGBA')
     W, H = im.size
     p = im.load()
     light = [(x, y) for y in range(H) for x in range(W)
              if min(p[x, y][:3]) > 185 and max(p[x, y][:3]) - min(p[x, y][:3]) < 14]
-    for comp in components(light):  # tło + większe prześwity; małe (błysk w oku) zostają
-        if len(comp) > 150 or any(x in (0, W - 1) or y in (0, H - 1) for x, y in comp):
+    for comp in components(light):  # tło + prześwity; najmniejsze (błysk w oku) zostają
+        if len(comp) > 14 or any(x in (0, W - 1) or y in (0, H - 1) for x, y in comp):
             for q in comp:
                 p[q] = (0, 0, 0, 0)
     r, c = divmod(NAMES.index(name), 3)
@@ -47,6 +73,7 @@ def cut(name):
     o = out.load()
     for q in best:
         o[q] = p[q]
+    defringe(out)
     return out.crop(out.getbbox())
 
 

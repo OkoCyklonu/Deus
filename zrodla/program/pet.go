@@ -213,50 +213,74 @@ func (p *Pet) shiftArt(n int) {
 
 // ---- postures and transitions
 //
-// Every state is done sitting, standing or sleeping. To get from one state to
-// another the cat first plays the transitions between the two postures, so
-// any state can be requested at any time with p.do("state", ...).
+// Sitting is the hub: every other posture has a way in from it and a way out
+// back to it. To get from one state to another the cat plays these transitions,
+// so any state can be requested at any time with p.do("state", ...).
 
 const (
 	sitting = iota
 	standing
 	asleep
+	lying
+	reading
+	backwards
+	floating
 )
 
+var (
+	wayIn = map[int]string{standing: "standup", asleep: "doze", lying: "liedown",
+		reading: "takebook", backwards: "turnaway", floating: "liftoff"}
+	wayOut = map[int]string{standing: "sitdown", asleep: "wake", lying: "getup",
+		reading: "putbook", backwards: "turnback", floating: "land"}
+)
+
+// posture in which the state ends
 func posture(state string) int {
 	switch state {
-	case "walk", "peek", "stretch", "stop", "standup":
+	case "walk", "peek", "stretch", "stop":
 		return standing
-	case "sleep", "doze":
+	case "sleep":
 		return asleep
+	case "lie":
+		return lying
+	case "read":
+		return reading
+	case "back":
+		return backwards
+	case "float", "drag":
+		return floating
 	}
-	return sitting // sit, lie, read, back, float, wave, yawn, wash, drag, sitdown, wake
+	for k, v := range wayIn {
+		if v == state {
+			return k
+		}
+	}
+	return sitting // sit, wave, yawn, wash and every way out
 }
 
 func transition(state string) bool {
-	switch state {
-	case "stop", "standup", "sitdown", "doze", "wake":
+	if state == "stop" {
 		return true
+	}
+	for k := range wayIn {
+		if state == wayIn[k] || state == wayOut[k] {
+			return true
+		}
 	}
 	return false
 }
 
-func path(from, to int) []string {
-	switch {
-	case from == to:
+func path(from, to int) (q []string) {
+	if from == to {
 		return nil
-	case from == sitting && to == standing:
-		return []string{"standup"}
-	case from == standing && to == sitting:
-		return []string{"sitdown"}
-	case from == sitting && to == asleep:
-		return []string{"doze"}
-	case from == asleep && to == sitting:
-		return []string{"wake"}
-	case from == standing && to == asleep:
-		return []string{"sitdown", "doze"}
 	}
-	return []string{"wake", "standup"}
+	if from != sitting {
+		q = append(q, wayOut[from])
+	}
+	if to != sitting {
+		q = append(q, wayIn[to])
+	}
+	return q
 }
 
 // do makes the cat perform the given states one after another, with all the
@@ -281,6 +305,10 @@ func (p *Pet) do(states ...string) {
 	if transition(p.state) || (p.state == "walk" && p.frame != 0) {
 		return // Update finishes the transition or the stride first
 	}
+	if p.state == "float" && p.offY < -1 {
+		p.dur = math.Min(p.dur, p.t+0.9) // come down gently first
+		return
+	}
 	p.next()
 }
 
@@ -298,16 +326,13 @@ func (p *Pet) next() {
 // setState switches at once, without transitions, and forgets the queue.
 func (p *Pet) setState(s string) {
 	p.queue = nil
-	if old := p.anims[p.anim]; old != nil && old.Once {
+	if old := p.anims[p.anim]; old != nil {
 		p.shiftArt(old.Out)
 	}
+	defer func() { p.shiftArt(-p.anims[p.anim].In) }()
 	p.state, p.t, p.phase = s, 0, 0
 	p.offX, p.offY, p.vx = 0, 0, 0
 	p.dur = 60
-	once := func(anim string) {
-		p.setAnim(anim)
-		p.shiftArt(-p.anims[anim].In)
-	}
 	switch s {
 	case "sit":
 		p.setAnim("siedzi")
@@ -321,39 +346,52 @@ func (p *Pet) setState(s string) {
 	case "back":
 		p.setAnim("tylem")
 		p.dur = rnd(6, 12)
-		p.flip = rand.Intn(2) == 0
 	case "sleep":
 		p.setAnim("spi")
 		p.dur = rnd(45, 100)
 		p.zTimer = 0.5
 	case "wave":
 		p.setAnim("macha")
-		p.dur = 2.8
 	case "walk":
 		p.setAnim("idzie")
 		p.frame = 7 // legs close together: the nearest to standing
 		p.pickTarget()
 	case "stretch":
-		once("przeciaga")
+		p.setAnim("przeciaga")
 	case "yawn":
-		once("ziewa")
+		p.setAnim("ziewa")
 	case "wash":
-		once("myje")
+		p.setAnim("myje")
 	case "standup":
-		once("wstaje")
+		p.setAnim("wstaje")
 	case "sitdown":
-		once("siada")
+		p.setAnim("siada")
 	case "doze":
-		once("zasypia")
+		p.setAnim("zasypia")
 	case "wake":
-		once("budzi")
+		p.setAnim("budzi")
 	case "stop":
-		once("staje")
+		p.setAnim("staje")
+	case "liedown":
+		p.setAnim("kladzie")
+	case "getup":
+		p.setAnim("podnosi")
+	case "takebook":
+		p.setAnim("ksiazka")
+	case "putbook":
+		p.setAnim("odklada")
+	case "turnaway":
+		p.setAnim("odwraca")
+	case "turnback":
+		p.setAnim("wraca")
+	case "liftoff":
+		p.setAnim("wzlatuje")
+	case "land":
+		p.setAnim("laduje")
 	case "float":
 		p.setAnim("lewituje")
 		p.dur = rnd(7, 12)
 		p.vx = rnd(-6, 6) * p.scale()
-		p.flip = p.vx > 0
 	case "peek":
 		p.setAnim("idzie")
 		_, _, x1, _ := usable()
@@ -362,7 +400,6 @@ func (p *Pet) setState(s string) {
 		p.dur = 120
 	case "drag":
 		p.setAnim("lewituje")
-		p.flip = false
 	}
 }
 
@@ -444,13 +481,9 @@ func (p *Pet) Update() {
 	cur := p.anims[p.anim]
 
 	switch p.state {
-	case "sit", "lie", "read", "back", "wave":
+	case "sit", "lie", "read", "back":
 		if p.t > p.dur && p.loopStart() {
-			if p.state == "wave" && len(p.queue) == 0 {
-				p.do("sit")
-			} else {
-				p.next()
-			}
+			p.next()
 		}
 	case "sleep":
 		p.zTimer -= dt
@@ -462,7 +495,8 @@ func (p *Pet) Update() {
 			p.awake = 0
 			p.do("stretch", "sit")
 		}
-	case "stretch", "yawn", "wash", "stop", "standup", "sitdown", "doze", "wake":
+	case "stretch", "yawn", "wash", "wave", "stop", "standup", "sitdown", "doze", "wake",
+		"liedown", "getup", "takebook", "putbook", "turnaway", "turnback", "liftoff", "land":
 		if p.animDone || p.t > p.dur {
 			if p.state == "wake" {
 				p.awake = 0
@@ -487,7 +521,7 @@ func (p *Pet) Update() {
 		lift = math.Max(0, lift)
 		p.offY = -lift * (6 + math.Sin(p.t*2.3)*2.5)
 		p.baseX = p.clampX(p.baseX + p.vx*dt)
-		if p.t > p.dur {
+		if p.t > p.dur && p.loopStart() {
 			p.offY = 0
 			p.next()
 		}
@@ -549,30 +583,25 @@ func (p *Pet) updatePeek(cur *Anim) {
 		}
 	case 2: // hidden
 		if p.t > p.dur {
-			p.setAnim("zagladanie")
+			p.setAnim("wychyla")
 			p.flip = false
-			p.offY = 0
-			p.offX = float64(p.anims["zagladanie"].W)
+			p.offX, p.offY = 0, 0
 			p.phase, p.t = 3, 0
 		}
 	case 3: // peek in
-		w := float64(cur.W)
-		k := math.Min(1, p.t/0.8)
-		p.offX = w * (1 - easeOut(k))
-		if k >= 1 {
+		if p.animDone {
+			p.setAnim("zagladanie")
 			p.phase, p.t = 4, 0
-			p.dur = rnd(4, 7)
+			p.dur = rnd(4, 8)
 		}
-	case 4: // look
-		p.offX = 0
-		if p.t > p.dur {
+	case 4: // look around
+		if p.t > p.dur && p.loopStart() {
+			p.setAnim("chowa")
 			p.phase, p.t = 5, 0
 		}
 	case 5: // hide again
-		w := float64(cur.W)
-		k := math.Min(1, p.t/0.5)
-		p.offX = w * easeIn(k)
-		if k >= 1 {
+		if p.animDone {
+			p.offX = CW // nothing to see
 			p.phase, p.t = 6, 0
 			p.dur = rnd(0.8, 1.8)
 		}
@@ -597,13 +626,10 @@ func (p *Pet) updatePeek(cur *Anim) {
 	}
 }
 
-func easeOut(k float64) float64 { return 1 - (1-k)*(1-k) }
-func easeIn(k float64) float64  { return k * k }
-
 func (p *Pet) spriteRect() (sx, sy float64, a *Anim) {
 	a = p.anims[p.anim]
-	if p.anim == "zagladanie" {
-		sx = CW - float64(a.W) + 3 + p.offX // the strip has 3 px of empty padding; the cat must touch the screen edge
+	if p.anim == "zagladanie" || p.anim == "wychyla" || p.anim == "chowa" {
+		sx = CW - float64(a.W) + p.offX // the strip ends exactly at the screen edge
 	} else {
 		sx = math.Floor((CW-float64(a.W))/2) + p.offX
 	}
@@ -671,7 +697,7 @@ func (p *Pet) handleInput() {
 	}
 
 	if inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonRight) && p.hitCat(mx, my) {
-		if p.state == "float" || p.state == "peek" || p.state == "drag" {
+		if p.state == "peek" || p.state == "drag" {
 			p.baseY = p.floorY()
 			p.setState("sit")
 		}
@@ -711,7 +737,7 @@ func (p *Pet) handleInput() {
 				p.baseY = p.floorY()
 				p.cfg.X = p.baseX
 				saveConfig(p.cfg)
-				p.setState("sit")
+				p.do("sit")
 			} else {
 				p.click()
 			}
@@ -748,7 +774,7 @@ func (p *Pet) Tick() error {
 	if !p.menu.open {
 		p.Update()
 	}
-	if p.state != "drag" && p.state != "float" {
+	if p.state != "drag" {
 		// stay on the floor (e.g. after scale change or screen change)
 		p.baseY = p.floorY()
 	}
