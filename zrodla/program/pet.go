@@ -271,7 +271,7 @@ func posture(state string) int {
 			return k
 		}
 	}
-	return sitting // sit, wave, yawn, wash, sneeze, scratch, ear, butterfly and every way out
+	return sitting // sit, wave, yawn, wash, sneeze, ear, butterfly and every way out
 }
 
 func transition(state string) bool {
@@ -380,8 +380,6 @@ func (p *Pet) setState(s string) {
 		p.setAnim("myje")
 	case "sneeze":
 		p.setAnim("kicha")
-	case "scratch":
-		p.setAnim("drapie")
 	case "ear":
 		p.setAnim("ucho")
 	case "butterfly":
@@ -474,7 +472,7 @@ func (p *Pet) pickNext() {
 	}
 	opts := []opt{{"sit", 26}, {"lie", 14}, {"read", 12}, {"back", 6}, {"walk", 20},
 		{"float", 7}, {"peek", 5}, {"stretch", 6}, {"yawn", 5}, {"wash", 12}, {"sleep", sleepW},
-		{"ear", 14}, {"scratch", 8}, {"sneeze", 5}, {"butterfly", 7}, {"pounce", pounceW}}
+		{"ear", 14}, {"sneeze", 5}, {"butterfly", 7}, {"pounce", pounceW}}
 	total := 0.0
 	for _, o := range opts {
 		if o.s != p.lastPick {
@@ -543,7 +541,7 @@ func (p *Pet) Update() {
 			p.awake = 0
 			p.do("stretch", "sit")
 		}
-	case "stretch", "yawn", "wash", "wave", "sneeze", "scratch", "ear", "butterfly", "pounce", "stop", "standup", "sitdown", "doze", "wake",
+	case "stretch", "yawn", "wash", "wave", "sneeze", "ear", "butterfly", "pounce", "stop", "standup", "sitdown", "doze", "wake",
 		"liedown", "getup", "takebook", "putbook", "turnaway", "turnback", "liftoff", "land":
 		if p.frame < len(cur.Move) && !p.animDone {
 			p.baseX = p.clampX(p.baseX + p.dir()*cur.Move[p.frame]/cur.Hold(p.frame)*dt*p.scale())

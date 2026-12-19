@@ -175,10 +175,10 @@ ANIMS.update({
     # puff: skąd leci obłoczek (surowe px); program wypuszcza go na piątej klatce paska
     'kicha': dict(src='kicha-pixellab/klatki', seq=[0, 1, 2, 2, 3, 4, 5, 6, 5, 6, 7, 8], a='siedzi', b='siedzi',
                   scaled=True, edit=solo, puff=(200, 176), ms=[160, 200, 260, 260, 90, 260, 120, 120, 120, 160, 200, 160]),
-    'drapie': dict(src='drapie_przod-pixellab/klatki', seq=[0, 1, 2, 3, 2, 3, 4, 5, 4, 5, 6, 3, 6, 5, 4, 3, 2, 7, 8],
+    # drapanie się (przednią i tylną łapką): nieużywane w programie, paski tylko w pixel-art/animacje
+    'drapie': dict(src='drapie_przod-pixellab/klatki', unused=True, seq=[0, 1, 2, 3, 2, 3, 4, 5, 4, 5, 6, 3, 6, 5, 4, 3, 2, 7, 8],
                    a='siedzi', b='siedzi', scaled=True, edit=no_sparks,
                    ms=[140, 150, 130] + [95] * 13 + [130, 150, 140]),
-    # pierwsza wersja, tylną łapką: nieużywana, pasek tylko w pixel-art/animacje
     'drapie_tylna': dict(src='drapie-pixellab/klatki', unused=True, seq=[0, 1, 6, 3, 6, 4, 6, 5, 6, 3, 6, 4, 6, 5, 6, 3, 7, 8], a='siedzi',
                    b='siedzi', scaled=True, ms=[140, 150, 110] + [75] * 13 + [150, 140]),
     'ucho': dict(src='ucho-pixellab/klatki', seq=[0, 1, 2, 6, 1, 3, 6, 7, 8], a='siedzi', b='siedzi', scaled=True,
@@ -453,6 +453,7 @@ for name, A in ANIMS.items():
         strip.paste(f.crop((x0, y0, x1, y1)), (i * w, 0))
     strip.save(ART / f'animacje/{name}_a.png')
     if A.get('unused'):
+        META.pop(name, None)
         continue
     strip.save(ASSETS / f'{name}_a.png')
     mid = x0 + w // 2

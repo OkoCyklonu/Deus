@@ -40,12 +40,13 @@ Prezent zrobiony samodzielnie: dymny kot-duszek, który mieszka w rogu ekranu, s
 | Przeciąga się | `przeciaga` | po przebudzeniu, losowo i z menu |
 | Myje łapkę | `myje` | losowo |
 | Trzepie uchem | `ucho` | co jakiś czas |
-| Drapie się za uchem przednią łapką | `drapie` (wersja tylną łapką, nieużywana: `pixel-art/animacje/drapie_tylna_a.png`) | losowo |
 | Kicha obłoczkiem dymu | `kicha` + `klebek` | losowo, rzadko |
 | Bawi się z motylem | `motyl` + `motylek` | losowo i z menu („Pobaw się”) |
 | Czai się i skacze | `skacze` | losowo i z menu („Pobaw się”), gdy ma miejsce |
 | Macha łapką | `macha` | po kliknięciu (plus serduszko) |
 | Wychyla się zza rogu, rozgląda, chowa | `wychyla`, `zagladanie`, `chowa` | przy prawej krawędzi ekranu |
+
+Nieużywane, zostawione w plikach: drapanie się przednią i tylną łapką (`pixel-art/animacje/drapie_a.png`, `drapie_tylna_a.png`).
 
 Wszystkie klatki pochodzą z PixelLab i mają żywy, dymny ogon. Pozy spoczynkowe mają wariant `_b` z mrugnięciem.
 
@@ -90,7 +91,7 @@ Program (`zrodla/program/`): `sh zbuduj.sh` pobiera zależności przez git, przy
 - **19.12:** wstawanie, siadanie, zatrzymywanie się, ziewanie, zasypianie, budzenie i mycie łapki; płynne przejścia między pozami.
 - **19.12:** wszystkie stare pozy zastąpione nowymi animacjami (bez resztek szachownicy), płynne przejścia do każdej pozy, prawdziwe wychylanie się zza rogu.
 - **19.12 (poprawki):** równa wielkość kotka we wszystkich pozach, otwarte oczy w locie, nowe odwracanie się tyłem i osobny ruch powrotu.
-- **19.12 (zabawy):** kichanie, drapanie się, trzepnięcie uchem, motyl, skok; nowe menu z listkami i dymem, nowa ikona (także w `Deus.exe`).
+- **19.12 (zabawy):** kichanie, trzepnięcie uchem, motyl, skok; nowe menu z listkami i dymem, nowa ikona (także w `Deus.exe`).
 
 ## Do zrobienia przed wręczeniem
 
