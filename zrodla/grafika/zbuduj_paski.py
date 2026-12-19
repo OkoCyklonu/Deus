@@ -159,13 +159,27 @@ def solo(im, i):
     clean(im, 3000)
 
 
+def no_sparks(im, i):
+    """Usuwa cienkie kreski, które generator narysował nad łapką przy uchu."""
+    if 2 <= i <= 6:
+        box = (70, 60, 104, 101)
+        a = im.getchannel('A')
+        opened = a.filter(ImageFilter.MinFilter(5)).filter(ImageFilter.MaxFilter(5))
+        a.paste(ImageChops.darker(a, opened).crop(box), box[:2])
+        im.putalpha(a)
+
+
 MOT = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 9, 10, 11, 12, 13, 14, 15, 16]
 SKA = [0, 1, 2, 3, 4, 5, 4, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16]
 ANIMS.update({
     # puff: skąd leci obłoczek (surowe px); program wypuszcza go na piątej klatce paska
     'kicha': dict(src='kicha-pixellab/klatki', seq=[0, 1, 2, 2, 3, 4, 5, 6, 5, 6, 7, 8], a='siedzi', b='siedzi',
                   scaled=True, edit=solo, puff=(200, 176), ms=[160, 200, 260, 260, 90, 260, 120, 120, 120, 160, 200, 160]),
-    'drapie': dict(src='drapie-pixellab/klatki', seq=[0, 1, 6, 3, 6, 4, 6, 5, 6, 3, 6, 4, 6, 5, 6, 3, 7, 8], a='siedzi',
+    'drapie': dict(src='drapie_przod-pixellab/klatki', seq=[0, 1, 2, 3, 2, 3, 4, 5, 4, 5, 6, 3, 6, 5, 4, 3, 2, 7, 8],
+                   a='siedzi', b='siedzi', scaled=True, edit=no_sparks,
+                   ms=[140, 150, 130] + [95] * 13 + [130, 150, 140]),
+    # pierwsza wersja, tylną łapką: nieużywana, pasek tylko w pixel-art/animacje
+    'drapie_tylna': dict(src='drapie-pixellab/klatki', unused=True, seq=[0, 1, 6, 3, 6, 4, 6, 5, 6, 3, 6, 4, 6, 5, 6, 3, 7, 8], a='siedzi',
                    b='siedzi', scaled=True, ms=[140, 150, 110] + [75] * 13 + [150, 140]),
     'ucho': dict(src='ucho-pixellab/klatki', seq=[0, 1, 2, 6, 1, 3, 6, 7, 8], a='siedzi', b='siedzi', scaled=True,
                  ms=[80, 55, 70, 55, 55, 80, 60, 90, 120]),
@@ -183,7 +197,8 @@ ANIMS.update({
 _L = lambda d, rx=13, ry=11: _r(d, rx, ry)
 LEAF_NEW = {
     'kicha': _L({1: (140, 193), 2: (138, 189), 3: (146, 204), 4: (146, 204), 5: (145, 203), 6: (144, 202), 7: (143, 201)}),
-    'drapie': _L({1: (142, 198), 3: (142, 195), 4: (142, 195), 5: (142, 195), 6: (142, 197), 7: (142, 198)}),
+    'drapie': _L({1: (137, 201), 2: (133, 202), 3: (133, 202), 4: (134, 202), 5: (133, 202), 6: (134, 202), 7: (137, 201)}),
+    'drapie_tylna': _L({1: (142, 198), 3: (142, 195), 4: (142, 195), 5: (142, 195), 6: (142, 197), 7: (142, 198)}),
     'ucho': _L({i: (142, 199) for i in range(1, 8)}),
     'motyl': _L({1: (142, 199), 2: (144, 195), 4: (148, 188), 5: (156, 181), 6: (155, 182), 7: (151, 186), 8: (149, 187),
                  9: (148, 188), 10: (153, 183), 11: (155, 181), 12: (151, 186), 13: (146, 191), 15: (145, 198)}),
@@ -436,8 +451,10 @@ for name, A in ANIMS.items():
     strip = Image.new('RGBA', (w * len(fr), h))
     for i, f in enumerate(fr):
         strip.paste(f.crop((x0, y0, x1, y1)), (i * w, 0))
-    strip.save(ASSETS / f'{name}_a.png')
     strip.save(ART / f'animacje/{name}_a.png')
+    if A.get('unused'):
+        continue
+    strip.save(ASSETS / f'{name}_a.png')
     mid = x0 + w // 2
     assert len(A['ms']) == len(fr), (name, len(A['ms']), len(fr))
     META[name] = {'w': w, 'h': h, 'frames': len(fr), 'fps': 8, 'blink': False, 'once': True,

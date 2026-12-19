@@ -40,7 +40,7 @@ Prezent zrobiony samodzielnie: dymny kot-duszek, który mieszka w rogu ekranu, s
 | Przeciąga się | `przeciaga` | po przebudzeniu, losowo i z menu |
 | Myje łapkę | `myje` | losowo |
 | Trzepie uchem | `ucho` | co jakiś czas |
-| Drapie się za uchem | `drapie` | losowo |
+| Drapie się za uchem przednią łapką | `drapie` (wersja tylną łapką, nieużywana: `pixel-art/animacje/drapie_tylna_a.png`) | losowo |
 | Kicha obłoczkiem dymu | `kicha` + `dym` | losowo, rzadko |
 | Bawi się z motylem | `motyl` + `motylek` | losowo i z menu („Pobaw się”) |
 | Czai się i skacze | `skacze` | losowo i z menu („Pobaw się”), gdy ma miejsce |

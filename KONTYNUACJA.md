@@ -17,7 +17,7 @@ Folder projektu u Julki: `C:\Users\julka\Desktop\APP\Deus` (Windows). Julka nie 
 
 ## Najbliższe kroki
 
-1. Wybrać z Julką listę dodatkowych animacji (zostało 7 generacji PixelLab). Metoda: patrz „Metoda PixelLab”. Wspólna poza „stoi”: `pixel-art/stoi-pixellab/stoi_baza.png`. Wszystkie pozy mają już nowe animacje i płynne przejścia.
+1. Poprawki do gotowych animacji (zostało 6 generacji PixelLab, tylko na poprawki; lista animacji jest zamknięta). Metoda: patrz „Metoda PixelLab”. Wspólna poza „stoi”: `pixel-art/stoi-pixellab/stoi_baza.png`. Wszystkie pozy mają już nowe animacje i płynne przejścia.
    Jeśli klatki przyjdą z innego generatora: wyciąć, zrobić pixel art w tej samej skali i palecie, ułożyć w pasek, dodać do programu, przebudować, wysłać nowe pliki do jej folderu (pendrive + zip).
 2. Zebrać od Julki uwagi z testów (tempo, częstotliwość zachowań, ruch ogona) i poprawić w kodzie.
 3. ✅ Kichanie, drapanie się, trzepnięcie uchem, skok i motyl są gotowe (podgląd: `pixel-art/v8_nowe_zabawy.gif`).
@@ -60,7 +60,7 @@ Przy klatkach z generatora (prawdziwy ruch) zamiast `anim.py` należy: wyrówna�
 4. Wszystkie animacje jednorazowe składa `python3 zrodla/grafika/zbuduj_paski.py` (tabela `ANIMS`: klatki, czasy, poza początkowa i końcowa; `LEAF`: położenie liścia, gdy generator zgubi zieleń). Skrypt podmienia skrajne klatki na dokładną pozę spoczynkową i wpisuje do `anims.json` pola `in`/`out` (przesunięcie pozy od środka paska), więc przejścia są identyczne co do piksela. Pozy z arkusza wycina `wytnij.py`. Wyjścia z póz to wejścia puszczone od tyłu (siadanie = wstawanie, budzenie = zasypianie itd.); wyjątkiem jest `wraca`, które ma własne klatki. Tabela `SCALE` wyrównuje wielkość kotka między pozami (na arkuszu siedzący jest większy). `usun_cien.py` usuwa cień spod łap z surowych klatek `odwraca`/`wraca`. Otwarte oczy w locie wkleja `fly_eyes`. Tabela `LOOPS` opisuje pętle spoczynkowe. Czyste pozy wyjściowe 256 px są w `pixel-art/bazy-256/` (wszystkie na wspólnej podłodze y=252); zaglądanie generowano razem ze ścianą od x=190, którą skrypt odcina.
 5. Koszty: 8 klatek = 1 generacja, 16 klatek = 2.
 
-Plan próbny PixelLab: 19.12.2026 zostało 7 z 40 generacji; bez dźwięków i muzyki. **Uwaga:** `anim.py` nadal umie wygenerować stary pasek `idzie`; nie nadpisywać nim nowego.
+Plan próbny PixelLab: 19.12.2026 zostało 6 z 40 generacji; bez dźwięków i muzyki. **Uwaga:** `anim.py` nadal umie wygenerować stary pasek `idzie`; nie nadpisywać nim nowego.
 
 **Pozy (nazwy plików):** siedzi, spi, lewituje, lezy, czyta, zagladanie, macha, idzie, tylem.
 
