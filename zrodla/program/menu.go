@@ -50,14 +50,14 @@ func NewMenu(p *Pet) *Menu {
 func (m *Menu) Open() {
 	p := m.p
 	m.items = nil
-	m.items = append(m.items, menuItem{"poglaszcz", func() { p.setState("wave") }})
+	m.items = append(m.items, menuItem{"poglaszcz", p.click})
 	if p.state == "sleep" {
-		m.items = append(m.items, menuItem{"obudz", func() { p.awake = 0; p.stretch("sit") }})
+		m.items = append(m.items, menuItem{"obudz", func() { p.do("stretch", "sit") }})
 	} else {
-		m.items = append(m.items, menuItem{"spac", func() { p.setState("sleep") }})
+		m.items = append(m.items, menuItem{"spac", func() { p.do("sleep") }})
 	}
-	m.items = append(m.items, menuItem{"czytaj", func() { p.setState("read") }})
-	m.items = append(m.items, menuItem{"przeciagnij", func() { p.stretch("") }})
+	m.items = append(m.items, menuItem{"czytaj", func() { p.do("read") }})
+	m.items = append(m.items, menuItem{"przeciagnij", func() { p.do("stretch", "sit") }})
 	if p.cfg.Scale < 4 {
 		m.items = append(m.items, menuItem{"wiekszy", func() { p.setScale(p.cfg.Scale + 1) }})
 	}

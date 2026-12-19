@@ -19,6 +19,8 @@ Prezent zrobiony samodzielnie: dymny kot-duszek, który mieszka w rogu ekranu, s
 | `pixel-art/proby-gpt/` | Próby wygenerowania chodu w ChatGPT |
 | `pixel-art/chod-pixellab/` | Surowe klatki chodu z PixelLab i podgląd stary/nowy |
 | `pixel-art/przeciaganie-pixellab/`, `pixel-art/stoi-pixellab/` | Surowe klatki przeciągania i wspólna poza „stoi” |
+| `pixel-art/{wstaje,ziewa,zasypia,myje}-pixellab/` | Surowe klatki pozostałych animacji |
+| `pixel-art/v5_dzien_kotka.gif` | Podgląd nowych animacji w jednym ciągu |
 | `pixel-art/v1…v3` | Wcześniejsze próby (historia projektu) |
 | `zrodla/program/` | Kod programu (Go + Ebitengine) z grafikami |
 | `zrodla/grafika/` | Skrypty Pythona: wycinanie póz z arkusza, konwersja na pixel art, animacje |
@@ -37,6 +39,9 @@ Prezent zrobiony samodzielnie: dymny kot-duszek, który mieszka w rogu ekranu, s
 | Macha łapką | `macha` | ruch łapki, ogon, serduszko | po kliknięciu |
 | Idzie | `idzie` | prawdziwy krok (8 klatek z PixelLab), ogon, mruganie | spacery wzdłuż dołu ekranu |
 | Przeciąga się | `przeciaga` | 17 klatek z PixelLab, jednorazowo | po przebudzeniu, losowo i z menu |
+| Ziewa | `ziewa` | jednorazowo | losowo i zwykle przed snem |
+| Myje łapkę | `myje` | jednorazowo | losowo |
+| Przejścia | `staje`, `siada`, `wstaje`, `zasypia`, `budzi` | jednorazowo | automatycznie między pozami |
 | Tyłem | `tylem` | ogon | „patrzy w ekran” |
 
 ## Sterowanie
@@ -77,9 +82,10 @@ Program (`zrodla/program/`): `sh zbuduj.sh` pobiera zależności przez git, przy
 - **17–19.12:** testy generowania prawdziwych klatek ruchu (chód), plik z promptami.
 - **19.12:** nowy chód z prawdziwych klatek, prędkość dopasowana do kroku; zaglądający kotek dotyka krawędzi ekranu (wcześniej zostawała przerwa).
 - **19.12:** przeciąganie się jako osobna animacja.
+- **19.12:** wstawanie, siadanie, zatrzymywanie się, ziewanie, zasypianie, budzenie i mycie łapki; płynne przejścia między pozami.
 
 ## Do zrobienia przed wręczeniem
 
-1. Ładniejsze animacje z prawdziwych klatek (chód i przeciąganie gotowe, następne wstawanie i siadanie).
+1. Ładniejsze animacje z prawdziwych klatek (chód, przeciąganie, wstawanie, siadanie, sen, ziewanie i mycie gotowe; dodatkowe do wyboru).
 2. Test na Debianie (Mac mini) i Omarchy (reguły Hyprlanda).
 3. Opcjonalnie: liścik do paczki na pendrivie.

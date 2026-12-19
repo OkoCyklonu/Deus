@@ -17,15 +17,16 @@ var assetFS embed.FS
 // Anim is one looping pose. Variant "a" has open eyes the whole loop,
 // variant "b" (if present) contains a blink.
 type Anim struct {
-	Name   string
-	W, H   int
-	Frames int
-	FPS    float64
-	Blink  bool
-	Once   bool  // play once and stay on the last frame (no loop)
-	MS     []int // optional duration of every frame in ms, instead of FPS
-	img    map[byte][]*ebiten.Image
-	pix    map[byte]*image.NRGBA // CPU copy for click hit-testing
+	Name    string
+	W, H    int
+	Frames  int
+	FPS     float64
+	Blink   bool
+	Once    bool  // play once and stay on the last frame (no loop)
+	MS      []int // optional duration of every frame in ms, instead of FPS
+	In, Out int   // where the first/last pose stands relative to the strip centre (art px)
+	img     map[byte][]*ebiten.Image
+	pix     map[byte]*image.NRGBA // CPU copy for click hit-testing
 }
 
 // Hold is how long frame i stays on screen, in seconds.
@@ -64,6 +65,8 @@ type metaEntry struct {
 	Blink  bool    `json:"blink"`
 	Once   bool    `json:"once"`
 	MS     []int   `json:"ms"`
+	In     int     `json:"in"`
+	Out    int     `json:"out"`
 }
 
 func loadPNG(name string) *image.NRGBA {
@@ -95,7 +98,7 @@ func loadAnims() map[string]*Anim {
 	}
 	out := map[string]*Anim{}
 	for name, m := range meta {
-		a := &Anim{Name: name, W: m.W, H: m.H, Frames: m.Frames, FPS: m.FPS, Blink: m.Blink, Once: m.Once, MS: m.MS,
+		a := &Anim{Name: name, W: m.W, H: m.H, Frames: m.Frames, FPS: m.FPS, Blink: m.Blink, Once: m.Once, MS: m.MS, In: m.In, Out: m.Out,
 			img: map[byte][]*ebiten.Image{}, pix: map[byte]*image.NRGBA{}}
 		variants := []byte{'a'}
 		if m.Blink {
