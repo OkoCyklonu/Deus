@@ -20,7 +20,7 @@ Prezent zrobiony samodzielnie: dymny kot-duszek, który mieszka w rogu ekranu, s
 | `pixel-art/chod-pixellab/` | Surowe klatki chodu z PixelLab i podgląd stary/nowy |
 | `pixel-art/przeciaganie-pixellab/`, `pixel-art/stoi-pixellab/` | Surowe klatki przeciągania i wspólna poza „stoi” |
 | `pixel-art/*-pixellab/`, `pixel-art/bazy-256/` | Surowe klatki animacji i czyste pozy wyjściowe |
-| `pixel-art/v6_wszystkie_nowe.gif` | Podgląd nowych animacji w jednym ciągu |
+| `pixel-art/v7_wszystkie_nowe.gif` | Podgląd nowych animacji w jednym ciągu |
 | `pixel-art/v1…v3` | Wcześniejsze próby (historia projektu) |
 | `zrodla/program/` | Kod programu (Go + Ebitengine) z grafikami |
 | `zrodla/grafika/` | Skrypty Pythona: wycinanie póz z arkusza, konwersja na pixel art, animacje |
@@ -84,6 +84,7 @@ Program (`zrodla/program/`): `sh zbuduj.sh` pobiera zależności przez git, przy
 - **19.12:** przeciąganie się jako osobna animacja.
 - **19.12:** wstawanie, siadanie, zatrzymywanie się, ziewanie, zasypianie, budzenie i mycie łapki; płynne przejścia między pozami.
 - **19.12:** wszystkie stare pozy zastąpione nowymi animacjami (bez resztek szachownicy), płynne przejścia do każdej pozy, prawdziwe wychylanie się zza rogu.
+- **19.12 (poprawki):** równa wielkość kotka we wszystkich pozach, otwarte oczy w locie, nowe odwracanie się tyłem i osobny ruch powrotu.
 
 ## Do zrobienia przed wręczeniem
 

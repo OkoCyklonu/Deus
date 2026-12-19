@@ -13,11 +13,11 @@ Folder projektu u Julki: `C:\Users\julka\Desktop\APP\Deus` (Windows). Julka nie 
 - ✅ Program działa na **Windowsie i Mincie** (przetestowane przez Julkę).
 - ✅ Naprawiony błąd zawieszania na Windowsie po kliknięciu (opis niżej, w „Pułapkach”).
 - ⏳ Debian (Mac mini) i Omarchy jeszcze nie testowane.
-- ▶️ **Obecny etap: poprawianie animacji.** Julka chce, żeby wyglądały ładniej i naturalniej. Generuje klatki według `PROMPTY.md`. **Chód jest gotowy** (PixelLab, 8 klatek, wstawiony do programu i sprawdzony na Mincie). **Gotowe są też:** przeciąganie, wstawanie, siadanie, zatrzymywanie się, ziewanie, zasypianie, budzenie i mycie łapki (podgląd: `pixel-art/v6_wszystkie_nowe.gif`). Nowego `Deus.exe` nikt jeszcze nie uruchomił na Windowsie.
+- ▶️ **Obecny etap: poprawianie animacji.** Julka chce, żeby wyglądały ładniej i naturalniej. Generuje klatki według `PROMPTY.md`. **Chód jest gotowy** (PixelLab, 8 klatek, wstawiony do programu i sprawdzony na Mincie). **Gotowe są też:** przeciąganie, wstawanie, siadanie, zatrzymywanie się, ziewanie, zasypianie, budzenie i mycie łapki (podgląd: `pixel-art/v7_wszystkie_nowe.gif`). Nowego `Deus.exe` nikt jeszcze nie uruchomił na Windowsie.
 
 ## Najbliższe kroki
 
-1. Wybrać z Julką listę dodatkowych animacji (zostało 17 generacji PixelLab). Metoda: patrz „Metoda PixelLab”. Wspólna poza „stoi”: `pixel-art/stoi-pixellab/stoi_baza.png`. Wszystkie pozy mają już nowe animacje i płynne przejścia.
+1. Wybrać z Julką listę dodatkowych animacji (zostało 15 generacji PixelLab). Metoda: patrz „Metoda PixelLab”. Wspólna poza „stoi”: `pixel-art/stoi-pixellab/stoi_baza.png`. Wszystkie pozy mają już nowe animacje i płynne przejścia.
    Jeśli klatki przyjdą z innego generatora: wyciąć, zrobić pixel art w tej samej skali i palecie, ułożyć w pasek, dodać do programu, przebudować, wysłać nowe pliki do jej folderu (pendrive + zip).
 2. Zebrać od Julki uwagi z testów (tempo, częstotliwość zachowań, ruch ogona) i poprawić w kodzie.
 3. Pomysł: drganie uszu.
@@ -57,10 +57,10 @@ Przy klatkach z generatora (prawdziwy ruch) zamiast `anim.py` należy: wyrówna�
 1. Wyciąć pozę z `koncepty/koncept_4_arkusz_poz.png` w pełnej jakości (nie z `pozy/`, tam jest tylko 80–96 px), usunąć szachownicę, zmniejszyć do płótna 256×256.
 2. `animate_image_pixminimax`, 8 klatek, ten sam obrazek jako pierwsza i ostatnia klatka (pętla się domyka). Koszt: 1 generacja.
 3. `zrodla/grafika/chod.py` (sam Pillow): skala, paleta, przywrócenie zieleni liścia (generator ją gubi), mruganie. Surowe klatki: `pixel-art/chod-pixellab/klatki/`.
-4. Wszystkie animacje jednorazowe składa `python3 zrodla/grafika/zbuduj_paski.py` (tabela `ANIMS`: klatki, czasy, poza początkowa i końcowa; `LEAF`: położenie liścia, gdy generator zgubi zieleń). Skrypt podmienia skrajne klatki na dokładną pozę spoczynkową i wpisuje do `anims.json` pola `in`/`out` (przesunięcie pozy od środka paska), więc przejścia są identyczne co do piksela. Pozy z arkusza wycina `wytnij.py`. Wyjścia z póz to wejścia puszczone od tyłu (siadanie = wstawanie, budzenie = zasypianie itd.). Tabela `LOOPS` opisuje pętle spoczynkowe. Czyste pozy wyjściowe 256 px są w `pixel-art/bazy-256/` (wszystkie na wspólnej podłodze y=252); zaglądanie generowano razem ze ścianą od x=190, którą skrypt odcina.
+4. Wszystkie animacje jednorazowe składa `python3 zrodla/grafika/zbuduj_paski.py` (tabela `ANIMS`: klatki, czasy, poza początkowa i końcowa; `LEAF`: położenie liścia, gdy generator zgubi zieleń). Skrypt podmienia skrajne klatki na dokładną pozę spoczynkową i wpisuje do `anims.json` pola `in`/`out` (przesunięcie pozy od środka paska), więc przejścia są identyczne co do piksela. Pozy z arkusza wycina `wytnij.py`. Wyjścia z póz to wejścia puszczone od tyłu (siadanie = wstawanie, budzenie = zasypianie itd.); wyjątkiem jest `wraca`, które ma własne klatki. Tabela `SCALE` wyrównuje wielkość kotka między pozami (na arkuszu siedzący jest większy). `usun_cien.py` usuwa cień spod łap z surowych klatek `odwraca`/`wraca`. Otwarte oczy w locie wkleja `fly_eyes`. Tabela `LOOPS` opisuje pętle spoczynkowe. Czyste pozy wyjściowe 256 px są w `pixel-art/bazy-256/` (wszystkie na wspólnej podłodze y=252); zaglądanie generowano razem ze ścianą od x=190, którą skrypt odcina.
 5. Koszty: 8 klatek = 1 generacja, 16 klatek = 2.
 
-Plan próbny PixelLab: 19.12.2026 zostało 17 z 40 generacji; bez dźwięków i muzyki. **Uwaga:** `anim.py` nadal umie wygenerować stary pasek `idzie`; nie nadpisywać nim nowego.
+Plan próbny PixelLab: 19.12.2026 zostało 15 z 40 generacji; bez dźwięków i muzyki. **Uwaga:** `anim.py` nadal umie wygenerować stary pasek `idzie`; nie nadpisywać nim nowego.
 
 **Pozy (nazwy plików):** siedzi, spi, lewituje, lezy, czyta, zagladanie, macha, idzie, tylem.
 

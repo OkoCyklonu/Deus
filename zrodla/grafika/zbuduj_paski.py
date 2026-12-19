@@ -27,13 +27,17 @@ LOOPS = {
     'lezy': dict(fps=5, eyes=[(95, 214, 19, 15), (139, 198, 12, 18)], blink=True),
     'czyta': dict(fps=5, eyes=[(139, 148, 17, 15), (183, 144, 13, 16)], blink=True),
     'spi': dict(fps=4),
-    'lewituje': dict(fps=6, air=True),
+    'lewituje': dict(fps=6, air=True, fly=True),
     'zagladanie': dict(src='zaglada', fps=5, eyes=[(157, 163, 16, 14), (186, 140, 9, 15)], blink=True, wall=190),
 }
+# Na arkuszu koncepcyjnym kotek nie wszędzie jest narysowany w tej samej wielkości (siedzący ma
+# głowę większą o ok. 15%). Mnożniki wyrównują głowy; w przejściach skala zmienia się płynnie.
+SCALE = {'siedzi': .88, 'tylem': 1.04, 'czyta': 1.05, 'lezy': .95}
 W8 = list(range(9))
+KS_K = {1: .88, 2: .88, 3: .88, 4: .88, 5: .94, 6: 1.04}  # kotek maleje tu dopiero, gdy otwiera książkę
 MACH = [0, 1, 2, 3, 4, 5, 4, 3, 2, 3, 4, 5, 6, 7, 8]
 ZAS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
-ZAS_DY = {2: 2, 3: 12, 4: 22, 5: 24, 6: 10, 7: -2, 8: -3, 9: -3, 10: -2, 11: -1}  # kot unosił się nad podłogę
+ZAS_DY = {2: 2, 3: 10, 4: 19, 5: 28, 6: 8, 7: -2, 8: -3, 9: -3, 10: -2, 11: -1}  # kot unosił się nad podłogę
 MYJE = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
 WST = list(range(9))
 ANIMS = {
@@ -103,6 +107,28 @@ def paint_leaf(im, box):
                 px[x, y] = (r, round(r * .95), round(r * .55), a)
 
 
+SIT_N = None
+
+
+def fly_eyes(im):
+    """Otwarte oczy w locie: przeniesione z siedzącej pozy i obrócone zgodnie z przechyleniem głowy."""
+    global SIT_N
+    if SIT_N is None:
+        SIT_N = Image.open(ART / 'bazy-256/siedzi_wyrownany.png').convert('RGBA')
+    for sx, sy, rx, ry, tx, ty in ((133, 132, 16, 17, 153, 96), (172, 134, 10.5, 15, 188, 111)):
+        c = SIT_N.crop((sx - 30, sy - 30, sx + 30, sy + 30))
+        m = Image.new('L', (60, 60))
+        ImageDraw.Draw(m).ellipse((30 - rx, 30 - ry, 30 + rx, 30 + ry), fill=255)
+        c, m = (q.resize((240, 240), 0).rotate(-20, Image.BICUBIC).resize((60, 60), Image.BOX) for q in (c, m))
+        rgb = Image.merge('RGBA', (*c.split()[:3], Image.new('L', c.size, 255)))
+        im.paste(rgb, (tx - 30, ty - 30), m)
+
+
+def fly_edit(im, i):
+    if i >= 5:
+        fly_eyes(im)
+
+
 ANIMS.update({
     'macha': dict(src='macha-pixellab/klatki', seq=MACH, a='siedzi', b='siedzi', mouth=True,
                   ms=[90, 120] + [140] * 10 + [130, 130, 130]),
@@ -110,18 +136,19 @@ ANIMS.update({
                     ms=[130, 130, 130, 140, 140, 150, 140, 140, 140]),
     'podnosi': dict(src='kladzie-pixellab/klatki', seq=W8[::-1], a='lezy', b='siedzi',
                     ms=[130, 120, 120, 140, 130, 130, 120, 120, 120]),
-    'ksiazka': dict(src='ksiazka-pixellab/klatki', seq=W8, a='siedzi', b='czyta',
+    'ksiazka': dict(src='ksiazka-pixellab/klatki', k=KS_K, seq=W8, a='siedzi', b='czyta',
                     ms=[130, 160, 180, 180, 200, 200, 180, 160, 160]),
-    'odklada': dict(src='ksiazka-pixellab/klatki', seq=W8[::-1], a='czyta', b='siedzi',
+    'odklada': dict(src='ksiazka-pixellab/klatki', k=KS_K, seq=W8[::-1], a='czyta', b='siedzi',
                     ms=[130, 130, 150, 170, 170, 160, 160, 140, 120]),
-    'wzlatuje': dict(src='wzlatuje-pixellab/klatki', seq=W8, a='siedzi', b='lewituje',
+    'wzlatuje': dict(src='wzlatuje-pixellab/klatki', edit=fly_edit, seq=W8, a='siedzi', b='lewituje',
                      ms=[130, 180, 170, 160, 150, 150, 150, 150, 150]),
-    'laduje': dict(src='wzlatuje-pixellab/klatki', seq=W8[::-1], a='lewituje', b='siedzi',
+    'laduje': dict(src='wzlatuje-pixellab/klatki', edit=fly_edit, seq=W8[::-1], a='lewituje', b='siedzi',
                    ms=[110, 110, 110, 110, 120, 130, 140, 150, 120]),
-    'odwraca': dict(src='odwraca-pixellab/klatki', seq=W8, dy={4: 5, 5: 5, 6: 2}, a='siedzi', b='tylem',
-                    ms=[120, 130, 130, 130, 130, 130, 130, 130, 130]),
-    'wraca': dict(src='odwraca-pixellab/klatki', seq=W8[::-1], dy={4: 5, 5: 5, 6: 2}, a='tylem', b='siedzi',
-                  ms=[120, 120, 130, 130, 130, 130, 130, 130, 120]),
+    # klatki robione od póz już wyrównanych, stąd scaled; powrót to osobny ruch, nie film od tyłu
+    'odwraca': dict(src='odwraca-pixellab/klatki-v2', seq=W8, a='siedzi', b='tylem', scaled=True,
+                    ms=[120, 140, 140, 130, 130, 130, 130, 140, 140]),
+    'wraca': dict(src='wraca-pixellab/klatki', seq=W8, a='tylem', b='siedzi', scaled=True,
+                  ms=[140, 200, 150, 130, 130, 130, 130, 140, 130]),
     'wychyla': dict(src='wychyla-pixellab/klatki', seq=W8[1:], dy={2: 40, 3: 34, 4: 24, 5: 6}, b='zagladanie',
                     wall=190, ms=[100, 220, 260, 200, 140, 130, 130, 130]),
     'chowa': dict(src='wychyla-pixellab/klatki', seq=W8[:0:-1], dy={2: 40, 3: 34, 4: 24, 5: 6}, a='zagladanie',
@@ -131,13 +158,14 @@ _KL = {1: (144, 192.5, 14, 12), 2: (124.5, 190, 14, 11), 3: (102, 213, 12, 8)}
 _KS = {1: (144, 191.5, 14, 12), 2: (142, 188, 11, 11), 3: (145, 181, 11, 5)}
 _WZ = {1: (152, 186.5, 12, 7), 3: (158, 183, 11, 8), **_r({4: (160.5, 175.5), 5: (160, 175.5), 6: (160, 175.5),
                                                           7: (160, 175.5)}, 12, 10.5)}
-_OD = {1: (127, 183, 14, 10.5), 2: (89, 168, 8.5, 12)}
+_OD = {1: (136.5, 198.5, 13, 11), 2: (120, 197.5, 13, 11), 3: (96, 197.5, 11, 13), 4: (75, 199, 7, 13), 5: (72, 196, 5, 11)}
+_WR = _r({3: (179, 204), 4: (171, 208.5), 5: (162.5, 208.5), 6: (157.5, 204), 7: (149, 202.5)}, 12.5, 11)
 LEAF.update({
     'siedzi': _r({i: (144, 192) for i in range(9)}, 14.5, 12.5),
     'macha': _r({i: (144, 191.7) for i in range(1, 8)}, 14.5, 12.5),
     'lewituje': _r({i: (160.5, 174.5) for i in range(8)}, 11.5, 10.5),
     'kladzie': _KL, 'podnosi': _KL, 'ksiazka': _KS, 'odklada': _KS, 'wzlatuje': _WZ, 'laduje': _WZ,
-    'odwraca': _OD, 'wraca': _OD,
+    'odwraca': _OD, 'wraca': _WR,
 })
 
 
@@ -187,7 +215,7 @@ def mask(im, test):
     return m.resize((202, 101), Image.BOX).load()
 
 
-def convert(path, dx=0, dy=0, mouth=False, leafbox=None, edit=None, wall=None):
+def convert(path, dx=0, dy=0, mouth=False, leafbox=None, edit=None, wall=None, k=1):
     src = Image.open(path).convert('RGBA')
     if wall:
         src.paste((0, 0, 0, 0), (wall, 0, src.width, src.height))
@@ -199,12 +227,17 @@ def convert(path, dx=0, dy=0, mouth=False, leafbox=None, edit=None, wall=None):
     if leafbox:
         paint_leaf(src, leafbox)
     im = Image.new('RGBA', (CW, CH))
-    im.paste(src, (OX + dx, dy))
+    if k != 1:  # skalowanie względem środka podłogi (128, 252)
+        size = round(src.width * k), round(src.height * k)
+        src = src.convert('RGBa').resize(size, Image.LANCZOS).convert('RGBA')
+        src.putalpha(src.getchannel('A').point(lambda v: 255 if v >= 128 else 0))
+    ox, oy = OX + dx + round(128 - 128 * k), dy + round(252 - 252 * k)
+    im.paste(src, (ox, oy))
     leaf = leaf_mask(im)
     if leafbox and 'ksiazka' not in str(path):  # tylko liść, bez koralików przy pasku
-        x, y, rx, ry = leafbox
+        x, y, rx, ry = (q * k for q in leafbox)
         only = Image.new('L', im.size)
-        ImageDraw.Draw(only).ellipse((OX + dx + x - rx, dy + y - ry, OX + dx + x + rx, dy + y + ry), fill=255)
+        ImageDraw.Draw(only).ellipse((ox + x - rx, oy + y - ry, ox + x + rx, oy + y + ry), fill=255)
         leaf = ImageChops.multiply(leaf, only)
     leaf = leaf.resize((202, 101), Image.BOX).load()
     red = mask(im, lambda r, g, b: r > 130 and r - g > 70) if mouth else None
@@ -274,18 +307,22 @@ for name, L in LOOPS.items():
     strips = {'a': [], 'b': []}
     for i in range(8):
         def ed_a(im):
+            if L.get('fly'):
+                fly_eyes(im)
             if i and eyes:
                 open_eyes(im, base, eyes)
 
         def ed_b(im):
+            if L.get('fly') and i != 4:  # wariant b: mrugnięcie na klatce 4
+                fly_eyes(im)
             if 'lids' in L:
                 ed_a(im)
                 if i in L['lids']:
                     lids(im, eyes, L['lids'][i])
         lb = LEAF.get(name, {}).get(i)
-        strips['a'].append(convert(d / f'{i}.png', leafbox=lb, edit=ed_a, wall=L.get('wall')))
-        if eyes:
-            strips['b'].append(convert(d / f'{i}.png', leafbox=lb, edit=ed_b, wall=L.get('wall')))
+        strips['a'].append(convert(d / f'{i}.png', leafbox=lb, edit=ed_a, wall=L.get('wall'), k=SCALE.get(name, 1)))
+        if eyes or L.get('fly'):
+            strips['b'].append(convert(d / f'{i}.png', leafbox=lb, edit=ed_b, wall=L.get('wall'), k=SCALE.get(name, 1)))
     allf = strips['a'] + strips['b']
     bb = [f.getbbox() for f in allf]
     x0, x1 = min(q[0] for q in bb) - 1, max(q[2] for q in bb) + 1
@@ -307,7 +344,7 @@ for name, L in LOOPS.items():
             strip.save(ASSETS / f'{name}_{v}.png')
             strip.save(ART / f'animacje/{name}_{v}.png')
     off = 0 if L.get('wall') else (bb[0][0] + bb[0][2]) // 2 - (x0 + w // 2)
-    META[name] = {'w': w, 'h': h, 'frames': 8, 'fps': L['fps'], 'blink': bool(eyes), 'in': off, 'out': off}
+    META[name] = {'w': w, 'h': h, 'frames': 8, 'fps': L['fps'], 'blink': bool(strips['b']), 'in': off, 'out': off}
     print(f'{name}: {w}x{h} srodek={off}', 'dol', {q[3] - y0 for q in bb}, 'lisc',
           [sum(1 for q in f.getdata() if q[3] and q[:3] in OLIVE) for f in strips['a']])
 
@@ -317,10 +354,15 @@ STOI_X = (b[0] + b[2]) // 2
 
 for name, A in ANIMS.items():
     cache, fr = {}, []
+    ka, kb = (1, 1) if A.get('scaled') else (SCALE.get(A.get(q), 1) for q in 'ab')
+    if A['seq'][0] > A['seq'][-1]:
+        ka, kb = kb, ka
     for i in A['seq']:
         if i not in cache:
+            k = A.get('k', {}).get(i, ka + (kb - ka) * i / max(A['seq']))
             cache[i] = convert(ART / A['src'] / f'{i}.png', A.get('dx', 0),
-                               A.get('dy', {}).get(i, 0), A.get('mouth', False), LEAF.get(name, {}).get(i), wall=A.get('wall'))
+                               A.get('dy', {}).get(i, 0), A.get('mouth', False), LEAF.get(name, {}).get(i), wall=A.get('wall'), k=k,
+                               edit=(lambda im, i=i: A['edit'](im, i)) if A.get('edit') else None)
         fr.append(cache[i])
     pos = {}
     if A.get('wall'):  # przy krawędzi ekranu: pasek kończy się równo na ścianie
