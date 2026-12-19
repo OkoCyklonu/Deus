@@ -13,13 +13,14 @@ Folder projektu u Julki: `C:\Users\julka\Desktop\APP\Deus` (Windows). Julka nie 
 - ✅ Program działa na **Windowsie i Mincie** (przetestowane przez Julkę).
 - ✅ Naprawiony błąd zawieszania na Windowsie po kliknięciu (opis niżej, w „Pułapkach”).
 - ⏳ Debian (Mac mini) i Omarchy jeszcze nie testowane.
-- ▶️ **Obecny etap: poprawianie animacji.** Julka chce, żeby wyglądały ładniej i naturalniej. Generuje klatki według `PROMPTY.md`. Pierwsza w kolejce jest animacja **chodu** (dotychczasowe próby: `pixel-art/proby-gpt/`; w drugiej nogi prawie się nie ruszały → zaproponowana metoda klatka po klatce albo PixelLab).
+- ▶️ **Obecny etap: poprawianie animacji.** Julka chce, żeby wyglądały ładniej i naturalniej. Generuje klatki według `PROMPTY.md`. **Chód jest gotowy** (PixelLab, 8 klatek, wstawiony do programu i sprawdzony na Mincie). **Przeciąganie się też jest gotowe** (niezależny stan `stretch`). Nowego `Deus.exe` nikt jeszcze nie uruchomił na Windowsie.
 
 ## Najbliższe kroki
 
-1. Kiedy Julka przyśle klatki: wyciąć, zrobić pixel art w tej samej skali i palecie, ułożyć w pasek, dodać do programu, przebudować, wysłać nowe pliki do jej folderu (pendrive + zip).
+1. **Wstawanie (siedzi → stoi) i siadanie (stoi → siedzi)**, potem zasypianie, ziewanie, mycie łapki. Metoda: patrz „Metoda PixelLab”. Wspólna poza „stoi”: `pixel-art/stoi-pixellab/stoi_baza.png` (256×256, kot 200 px). W `stoi-pixellab/zatrzymanie/` leży gotowe, jeszcze nieużyte przejście z chodu do stania.
+   Jeśli klatki przyjdą z innego generatora: wyciąć, zrobić pixel art w tej samej skali i palecie, ułożyć w pasek, dodać do programu, przebudować, wysłać nowe pliki do jej folderu (pendrive + zip).
 2. Zebrać od Julki uwagi z testów (tempo, częstotliwość zachowań, ruch ogona) i poprawić w kodzie.
-3. Pomysły: ziewanie, przeciąganie po przebudzeniu, zasypianie jako przejście, drganie uszu.
+3. Pomysł: drganie uszu.
 4. Przed wręczeniem: test na Debianie/Omarchy (reguły Hyprlanda w `pendrive/Deus/Hyprland/` są niesprawdzone; składnia zależy od wersji Hyprlanda).
 
 ## Jak to jest zbudowane
@@ -37,9 +38,9 @@ Folder projektu u Julki: `C:\Users\julka\Desktop\APP\Deus` (Windows). Julka nie 
 | `platform_linux.go` | `_NET_WORKAREA` przez purego/libX11, autostart (`~/.config/autostart/deus.desktop` + kopia do `~/.local/share/deus/deus`) |
 | `zbuduj.sh` | **odtwarza całe środowisko i buduje 3 pliki** (sprawdzone 19.12) |
 
-**Stany kotka** (`pet.go`, `setState` i `pickNext`): `sit`, `lie`, `read`, `back`, `sleep`, `walk`, `float`, `peek` (wieloetapowy: idzie do prawej krawędzi, chowa się, zagląda, wraca), `wave` (po kliknięciu), `drag`. Wagi losowania są w `pickNext`, czasy trwania w `setState`, prędkość chodu w `walkSpeed()` (24 px sztuki/s × skala). Testowe zmienne środowiskowe: `DEUS_STATE=peek` wymusza stan na starcie, a `DEUS_SPEED=12` przyspiesza czas.
+**Stany kotka** (`pet.go`, `setState` i `pickNext`): `sit`, `lie`, `read`, `back`, `sleep`, `walk`, `float`, `peek` (wieloetapowy: idzie do prawej krawędzi, chowa się, zagląda, wraca), `wave` (po kliknięciu), `stretch` (przeciąganie), `drag`. Przeciąganie wywołuje się z dowolnego miejsca przez `p.stretch("sit")`; argument to stan po nim, a `""` oznacza losowy. Teraz dzieje się po przebudzeniu, losowo i z menu. Wagi losowania są w `pickNext`, czasy trwania w `setState`, prędkość chodu w `walkArt` (40 px sztuki/s × skala; musi pasować do paska: łapa cofa się o 6,7 px na klatkę × 6 fps). Testowe zmienne środowiskowe: `DEUS_STATE=peek` wymusza stan na starcie, a `DEUS_SPEED=12` przyspiesza czas.
 
-**Animacje:** `assets/<nazwa>_a.png` (pasek klatek bez mrugania) i opcjonalnie `<nazwa>_b.png` (z mrugnięciem), opisane w `assets/anims.json`: `{"siedzi": {"w":..,"h":..,"frames":16,"fps":8,"blink":true}}`. Program przy każdym obiegu pętli losuje wariant b z prawdopodobieństwem 35%. Klatki muszą mieć ten sam rozmiar w obrębie paska. Kotek jest rysowany od dołu, wyśrodkowany (wyjątek: `zagladanie`, wyrównany do prawej krawędzi). Płótno ma 100×110 px sztuki (stałe `CW`, `CH` w `pet.go`).
+**Animacje:** `assets/<nazwa>_a.png` (pasek klatek bez mrugania) i opcjonalnie `<nazwa>_b.png` (z mrugnięciem), opisane w `assets/anims.json`: `{"siedzi": {"w":..,"h":..,"frames":16,"fps":8,"blink":true}}`. Program przy każdym obiegu pętli losuje wariant b z prawdopodobieństwem 35%. Animacje jednorazowe mają `"once": true` (zatrzymują się na ostatniej klatce i ustawiają `p.animDone`) oraz opcjonalnie `"ms": [...]`, czyli czas każdej klatki. Klatki muszą mieć ten sam rozmiar w obrębie paska. Kotek jest rysowany od dołu, wyśrodkowany (wyjątek: `zagladanie`, wyrównany do prawej krawędzi). Płótno ma 100×110 px sztuki (stałe `CW`, `CH` w `pet.go`).
 
 **Pipeline grafiki** (`zrodla/grafika/`, Python + Pillow + numpy + scipy):
 
@@ -49,12 +50,22 @@ Folder projektu u Julki: `C:\Users\julka\Desktop\APP\Deus` (Windows). Julka nie 
 
 Przy klatkach z generatora (prawdziwy ruch) zamiast `anim.py` należy: wyrównać klatki do wspólnej linii podłogi i środka, zmapować na paletę, ułożyć w pasek i ewentualnie dołożyć falowanie ogona z `anim.py` na każdą klatkę.
 
+**Metoda PixelLab (tak powstał chód):**
+
+1. Wyciąć pozę z `koncepty/koncept_4_arkusz_poz.png` w pełnej jakości (nie z `pozy/`, tam jest tylko 80–96 px), usunąć szachownicę, zmniejszyć do płótna 256×256.
+2. `animate_image_pixminimax`, 8 klatek, ten sam obrazek jako pierwsza i ostatnia klatka (pętla się domyka). Koszt: 1 generacja.
+3. `zrodla/grafika/chod.py` (sam Pillow): skala, paleta, przywrócenie zieleni liścia (generator ją gubi), mruganie. Surowe klatki: `pixel-art/chod-pixellab/klatki/`.
+4. Do kolejnych animacji służy ogólny `zrodla/grafika/klatki.py` (sam odnajduje i zazielenia liść). Przeciąganie: 16 klatek, 2 generacje, surowe klatki w `pixel-art/przeciaganie-pixellab/`.
+
+Plan próbny PixelLab: 19.12.2026 zostało 36 z 40 generacji; bez dźwięków i muzyki. **Uwaga:** `anim.py` nadal umie wygenerować stary pasek `idzie`; nie nadpisywać nim nowego.
+
 **Pozy (nazwy plików):** siedzi, spi, lewituje, lezy, czyta, zagladanie, macha, idzie, tylem.
 
 ## Środowisko budowania (ważne dla Claude'a)
 
 - W środowisku Claude'a **nie ma dostępu do proxy.golang.org ani do pobierania Godota/plików binarnych z GitHuba**. Działa za to git clone publicznych repozytoriów z GitHuba i pip.
 - Jest Go 1.24, a Ebitengine 2.10 wymaga 1.25, więc `zbuduj.sh` obniża dyrektywę `go` w zależnościach i łata jedno wywołanie `reflect.TypeAssert` w purego. **Zbudowanie nowego Go ze źródeł zostało zablokowane przez system uprawnień, więc nie próbować tego ponownie.** Uruchamianie pobranych narzędzi (np. `rsrc` do ikony exe) też zostało zablokowane, dlatego exe ma domyślną ikonę.
+- `zbuduj.sh` działa też z oficjalnym Go 1.27.5 (sprawdzone na Mincie 19.12.2026, Go rozpakowane do folderu tymczasowego). Skrypt nadpisuje `go.mod`, dlatego budować w kopii.
 - Uruchomienie: skopiuj `zrodla/program/` do środowiska i wykonaj `sh zbuduj.sh`. Wynik trafia do `build/`.
 - Test na Linuxie: `Xvfb :99` + `DISPLAY=:99 LIBGL_ALWAYS_SOFTWARE=1 ./build/deus-x86_64`, zrzuty przez `import -display :99 -window root`, klikanie przez python-xlib (XTEST). Przezroczystości nie da się tam sprawdzić (brak kompozytora).
 - Windowsa nie da się przetestować u Claude'a, więc testuje Julka.

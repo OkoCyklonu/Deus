@@ -22,8 +22,18 @@ type Anim struct {
 	Frames int
 	FPS    float64
 	Blink  bool
+	Once   bool  // play once and stay on the last frame (no loop)
+	MS     []int // optional duration of every frame in ms, instead of FPS
 	img    map[byte][]*ebiten.Image
 	pix    map[byte]*image.NRGBA // CPU copy for click hit-testing
+}
+
+// Hold is how long frame i stays on screen, in seconds.
+func (a *Anim) Hold(i int) float64 {
+	if i < len(a.MS) {
+		return float64(a.MS[i]) / 1000
+	}
+	return 1 / a.FPS
 }
 
 func (a *Anim) Frame(variant byte, i int) *ebiten.Image {
@@ -52,6 +62,8 @@ type metaEntry struct {
 	Frames int     `json:"frames"`
 	FPS    float64 `json:"fps"`
 	Blink  bool    `json:"blink"`
+	Once   bool    `json:"once"`
+	MS     []int   `json:"ms"`
 }
 
 func loadPNG(name string) *image.NRGBA {
@@ -83,7 +95,7 @@ func loadAnims() map[string]*Anim {
 	}
 	out := map[string]*Anim{}
 	for name, m := range meta {
-		a := &Anim{Name: name, W: m.W, H: m.H, Frames: m.Frames, FPS: m.FPS, Blink: m.Blink,
+		a := &Anim{Name: name, W: m.W, H: m.H, Frames: m.Frames, FPS: m.FPS, Blink: m.Blink, Once: m.Once, MS: m.MS,
 			img: map[byte][]*ebiten.Image{}, pix: map[byte]*image.NRGBA{}}
 		variants := []byte{'a'}
 		if m.Blink {

@@ -49,10 +49,10 @@
   "blink": false
  },
  "idzie": {
-  "w": 85,
-  "h": 82,
-  "frames": 16,
-  "fps": 8,
+  "w": 82,
+  "h": 80,
+  "frames": 8,
+  "fps": 6,
   "blink": true
  },
  "tylem": {
@@ -61,5 +61,14 @@
   "frames": 16,
   "fps": 8,
   "blink": false
+ },
+ "przeciaga": {
+  "w": 98,
+  "h": 93,
+  "frames": 17,
+  "fps": 8,
+  "blink": false,
+  "once": true,
+  "ms": [200, 130, 130, 130, 170, 200, 200, 200, 200, 200, 200, 200, 170, 130, 130, 130, 300]
  }
 }

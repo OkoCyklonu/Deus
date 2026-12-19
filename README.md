@@ -17,6 +17,8 @@ Prezent zrobiony samodzielnie: dymny kot-duszek, który mieszka w rogu ekranu, s
 | `pixel-art/animacje/` | Paski klatek animacji (`_a` = bez mrugania, `_b` = z mrugnięciem) |
 | `pixel-art/v4_wszystkie_pozy.gif` | Podgląd wszystkich animacji |
 | `pixel-art/proby-gpt/` | Próby wygenerowania chodu w ChatGPT |
+| `pixel-art/chod-pixellab/` | Surowe klatki chodu z PixelLab i podgląd stary/nowy |
+| `pixel-art/przeciaganie-pixellab/`, `pixel-art/stoi-pixellab/` | Surowe klatki przeciągania i wspólna poza „stoi” |
 | `pixel-art/v1…v3` | Wcześniejsze próby (historia projektu) |
 | `zrodla/program/` | Kod programu (Go + Ebitengine) z grafikami |
 | `zrodla/grafika/` | Skrypty Pythona: wycinanie póz z arkusza, konwersja na pixel art, animacje |
@@ -33,14 +35,15 @@ Prezent zrobiony samodzielnie: dymny kot-duszek, który mieszka w rogu ekranu, s
 | Lewituje | `lewituje` | ogon + unoszenie się | losowo i przy przeciąganiu |
 | Zagląda zza rogu | `zagladanie` | ogon, mruganie, wysuwanie się | wychodzi za prawą krawędź ekranu i zagląda |
 | Macha łapką | `macha` | ruch łapki, ogon, serduszko | po kliknięciu |
-| Idzie | `idzie` | podskoki, ogon, mruganie | spacery wzdłuż dołu ekranu |
+| Idzie | `idzie` | prawdziwy krok (8 klatek z PixelLab), ogon, mruganie | spacery wzdłuż dołu ekranu |
+| Przeciąga się | `przeciaga` | 17 klatek z PixelLab, jednorazowo | po przebudzeniu, losowo i z menu |
 | Tyłem | `tylem` | ogon | „patrzy w ekran” |
 
 ## Sterowanie
 
 - **Lewy klik:** macha łapką (budzi, jeśli śpi).
 - **Przeciągnięcie:** lewituje; tam, gdzie się go puści, jest odtąd jego „podłoga”.
-- **Prawy klik:** menu z opcjami Pogłaszcz, Idź spać / Obudź się, Poczytaj, Większy / Mniejszy (1×–4×), Na dół ekranu, Start z systemem, Zamknij.
+- **Prawy klik:** menu z opcjami Pogłaszcz, Idź spać / Obudź się, Poczytaj, Przeciągnij się, Większy / Mniejszy (1×–4×), Na dół ekranu, Start z systemem, Zamknij.
 - Na Windowsie kotek chowa się, gdy inna aplikacja jest na pełnym ekranie (gra, film).
 - Uruchomiona może być tylko jedna kopia programu naraz.
 
@@ -72,9 +75,11 @@ Program (`zrodla/program/`): `sh zbuduj.sh` pobiera zależności przez git, przy
 - **16.12:** pierwsza działająca wersja (9 póz, menu, przeciąganie, zaglądanie zza krawędzi).
 - **16.12:** naprawione zawieszanie na Windowsie po kliknięciu kotka.
 - **17–19.12:** testy generowania prawdziwych klatek ruchu (chód), plik z promptami.
+- **19.12:** nowy chód z prawdziwych klatek, prędkość dopasowana do kroku; zaglądający kotek dotyka krawędzi ekranu (wcześniej zostawała przerwa).
+- **19.12:** przeciąganie się jako osobna animacja.
 
 ## Do zrobienia przed wręczeniem
 
-1. Ładniejsze animacje z prawdziwych klatek (najpierw chód) – w toku.
+1. Ładniejsze animacje z prawdziwych klatek (chód i przeciąganie gotowe, następne wstawanie i siadanie).
 2. Test na Debianie (Mac mini) i Omarchy (reguły Hyprlanda).
 3. Opcjonalnie: liścik do paczki na pendrivie.

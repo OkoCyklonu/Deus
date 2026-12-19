@@ -53,6 +53,9 @@ type Pet struct {
 	vx       float64
 	awake    float64 // seconds since last sleep
 	lastPick string
+	animDone bool    // a "once" animation has finished
+	after    string  // state to enter after "stretch"; empty = pick at random
+	shift    float64 // temporary window shift that lines up wide strips (DIP)
 	parts    []particle
 	zTimer   float64
 
@@ -191,10 +194,34 @@ func (p *Pet) setAnim(name string) {
 		p.frame = rand.Intn(4) // desync loops a bit
 		p.frameT = 0
 		p.variant = 'a'
+		p.animDone = false
+		if p.anims[name].Once {
+			p.frame = 0
+		}
 	}
 }
 
+// facesLeft tells where the cat looks now; some strips are drawn facing right.
+func (p *Pet) facesLeft() bool {
+	if p.anim == "siedzi" || p.anim == "czyta" {
+		return p.flip
+	}
+	return !p.flip
+}
+
+// stretchArt: the standing cat is 7 art px behind the centre of the "przeciaga" strip.
+const stretchArt = 7
+
+// stretch can be started from any state on the floor; next is the state that follows.
+func (p *Pet) stretch(next string) {
+	p.setState("stretch")
+	p.after = next
+}
+
 func (p *Pet) setState(s string) {
+	left, prev := p.facesLeft(), p.state
+	p.baseX -= p.shift
+	p.shift, p.after = 0, ""
 	p.state, p.t, p.phase = s, 0, 0
 	p.offX, p.offY, p.vx = 0, 0, 0
 	switch s {
@@ -202,6 +229,9 @@ func (p *Pet) setState(s string) {
 		p.setAnim("siedzi")
 		p.dur = rnd(7, 15)
 		p.flip = rand.Intn(2) == 0
+		if prev == "walk" || prev == "stretch" {
+			p.flip = left // keep looking the same way
+		}
 	case "lie":
 		p.setAnim("lezy")
 		p.dur = rnd(12, 24)
@@ -233,6 +263,20 @@ func (p *Pet) setState(s string) {
 		}
 		p.flip = p.targetX > p.baseX
 		p.dur = 60
+	case "stretch":
+		p.anim = "" // always from the first frame
+		p.setAnim("przeciaga")
+		p.flip = !left
+		p.dur = 60
+		p.shift = stretchArt * p.scale()
+		if left {
+			p.shift = -p.shift
+		}
+		if p.placed && p.clampX(p.baseX+p.shift) != p.baseX+p.shift {
+			// no room for the paws on this side: stretch the other way
+			p.flip, p.shift = !p.flip, -p.shift
+		}
+		p.baseX += p.shift
 	case "float":
 		p.setAnim("lewituje")
 		p.dur = rnd(7, 12)
@@ -260,7 +304,7 @@ func (p *Pet) pickNext() {
 		sleepW = 40
 	}
 	opts := []opt{{"sit", 26}, {"lie", 14}, {"read", 12}, {"back", 6}, {"walk", 20},
-		{"float", 7}, {"peek", 5}, {"sleep", sleepW}}
+		{"float", 7}, {"peek", 5}, {"stretch", 8}, {"sleep", sleepW}}
 	total := 0.0
 	for _, o := range opts {
 		if o.s != p.lastPick {
@@ -281,7 +325,11 @@ func (p *Pet) pickNext() {
 	p.setState("sit")
 }
 
-func (p *Pet) walkSpeed() float64 { return 24 * p.scale() } // DIP per second
+// walkArt is the walking speed in art px/s. It must match the "idzie" strip:
+// a planted paw slides back 6.7 px per frame, and 6.7 * 6 fps = 40.
+const walkArt = 40
+
+func (p *Pet) walkSpeed() float64 { return walkArt * p.scale() } // DIP per second
 
 func (p *Pet) Update() {
 	p.t += dt
@@ -303,14 +351,21 @@ func (p *Pet) Update() {
 		}
 		if p.t > p.dur {
 			p.awake = 0
-			p.setState("sit")
+			p.stretch("sit")
+		}
+	case "stretch":
+		if p.animDone || p.t > p.dur {
+			if p.after != "" {
+				p.setState(p.after)
+			} else {
+				p.pickNext()
+			}
 		}
 	case "wave":
 		if p.t > p.dur {
 			p.setState("sit")
 		}
 	case "walk":
-		p.hop()
 		dir := math.Copysign(1, p.targetX-p.baseX)
 		p.baseX += dir * p.walkSpeed() * dt
 		if (dir > 0 && p.baseX >= p.targetX) || (dir < 0 && p.baseX <= p.targetX) || p.t > p.dur {
@@ -335,9 +390,13 @@ func (p *Pet) Update() {
 
 	// animation frames
 	p.frameT += dt
-	if p.frameT >= 1/cur.FPS {
-		p.frameT -= 1 / cur.FPS
+	if cur = p.anims[p.anim]; p.frameT >= cur.Hold(p.frame) {
+		p.frameT -= cur.Hold(p.frame)
 		p.frame++
+		if cur.Once && p.frame >= cur.Frames {
+			p.frame = cur.Frames - 1
+			p.animDone = true
+		}
 		if p.frame >= cur.Frames {
 			p.frame = 0
 			p.variant = 'a'
@@ -363,24 +422,18 @@ func (p *Pet) Update() {
 	p.parts = alive
 }
 
-func (p *Pet) hop() {
-	p.offY = -math.Abs(math.Sin(p.t*math.Pi*2.2)) * 2.5
-}
-
 func (p *Pet) updatePeek(cur *Anim) {
 	_, _, x1, _ := usable()
 	edge := x1 - p.baseW()
 	switch p.phase {
 	case 0: // walk to the right edge of the screen
-		p.hop()
 		p.baseX += p.walkSpeed() * dt
 		if p.baseX >= edge {
 			p.baseX = edge
 			p.phase, p.t = 1, 0
 		}
 	case 1: // keep walking: slide out of the window = off the screen
-		p.hop()
-		p.offX += 24 * dt
+		p.offX += walkArt * dt
 		if p.offX > CW/2+float64(cur.W)/2+2 {
 			p.phase, p.t = 2, 0
 			p.dur = rnd(1.5, 3.5)
@@ -422,8 +475,7 @@ func (p *Pet) updatePeek(cur *Anim) {
 			p.phase, p.t = 7, 0
 		}
 	case 7: // walk back in from the edge
-		p.hop()
-		p.offX -= 24 * dt
+		p.offX -= walkArt * dt
 		if p.offX <= 0 {
 			p.offX = 0
 			p.setState("walk")
@@ -440,7 +492,7 @@ func easeIn(k float64) float64  { return k * k }
 func (p *Pet) spriteRect() (sx, sy float64, a *Anim) {
 	a = p.anims[p.anim]
 	if p.anim == "zagladanie" {
-		sx = CW - float64(a.W) + p.offX
+		sx = CW - float64(a.W) + 3 + p.offX // the strip has 3 px of empty padding; the cat must touch the screen edge
 	} else {
 		sx = math.Floor((CW-float64(a.W))/2) + p.offX
 	}
@@ -504,7 +556,7 @@ func (p *Pet) handleInput() {
 	}
 
 	if inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonRight) && p.hitCat(mx, my) {
-		if p.state == "walk" || p.state == "float" || p.state == "peek" || p.state == "drag" {
+		if p.state == "walk" || p.state == "float" || p.state == "peek" || p.state == "drag" || p.state == "stretch" {
 			p.baseY = p.floorY()
 			p.setState("sit")
 		}

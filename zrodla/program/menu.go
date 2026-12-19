@@ -38,7 +38,7 @@ var (
 
 func NewMenu(p *Pet) *Menu {
 	m := &Menu{p: p, labels: map[string]*ebiten.Image{}, hover: -1}
-	for _, k := range []string{"poglaszcz", "spac", "obudz", "czytaj", "wiekszy", "mniejszy",
+	for _, k := range []string{"poglaszcz", "spac", "obudz", "czytaj", "przeciagnij", "wiekszy", "mniejszy",
 		"nadol", "start_on", "start_off", "zamknij", "tytul"} {
 		m.labels[k] = loadImage("lbl_" + k + ".png")
 	}
@@ -52,11 +52,12 @@ func (m *Menu) Open() {
 	m.items = nil
 	m.items = append(m.items, menuItem{"poglaszcz", func() { p.setState("wave") }})
 	if p.state == "sleep" {
-		m.items = append(m.items, menuItem{"obudz", func() { p.awake = 0; p.setState("sit") }})
+		m.items = append(m.items, menuItem{"obudz", func() { p.awake = 0; p.stretch("sit") }})
 	} else {
 		m.items = append(m.items, menuItem{"spac", func() { p.setState("sleep") }})
 	}
 	m.items = append(m.items, menuItem{"czytaj", func() { p.setState("read") }})
+	m.items = append(m.items, menuItem{"przeciagnij", func() { p.stretch("") }})
 	if p.cfg.Scale < 4 {
 		m.items = append(m.items, menuItem{"wiekszy", func() { p.setScale(p.cfg.Scale + 1) }})
 	}
