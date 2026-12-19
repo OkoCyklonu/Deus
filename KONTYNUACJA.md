@@ -77,6 +77,9 @@ Plan próbny PixelLab: 19.12.2026 zostało 6 z 40 generacji; bez dźwięków i m
 ## Pułapki, na które już trafiliśmy
 
 - **Windows: nie wywoływać `GetWindowTextW` (ani niczego, co wysyła komunikaty) na własnym oknie z pętli gry.** Ebitengine ma osobny wątek UI i wątek gry, więc dochodzi do zakleszczenia i komunikatu „program nie odpowiada”. Własne okno rozpoznajemy po PID (`GetWindowThreadProcessId`).
+- **Tempo** (`pace` w `config.json`, tabela `paces` w `pet.go`): mnoży czas odpoczynku (`rest`) i szansę na żywe zajęcia (`active`); długość samych animacji się nie zmienia. Poziom 3 to „pokaz”: wszystkie zajęcia po kolei z potasowanej listy (`nextShown`), między nimi 1,5–3 s siedzenia.
+- **Sen: kotek celowo lekko lewituje** (decyzja z 20.12.2026), bo poza leży trochę wyżej niż linia chodu. Robi to kod (`case "sleep"` w `pet.go`), leżenie (`lie`) i paski bez zmian.
+- **Zmiana animacji nie może przesuwać okna.** System przesuwa okno od razu, a nowy obrazek pojawia się klatkę później, więc kotek „skakał” na boki (do 20 px). `shiftArt` przesuwa teraz płótno wewnątrz okna (`slack`), okno ma po `MX` = 28 px sztuki zapasu z każdej strony, a `follow()` wyrównuje je podczas ruchu kotka.
 - Pliki na pendrivie (FAT32) tracą na Linuxie prawo wykonywania, dlatego jest `uruchom.sh` (uruchamiany przez `sh`), który kopiuje kotka do `~/.local/share/deus` i robi `chmod +x`.
 - GPT dodaje do grafik szachownicę „przezroczystości”. Trzeba prosić o jednolite białe tło.
 

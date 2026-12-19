@@ -12,6 +12,7 @@ import (
 type menuItem struct {
 	label  string
 	action func()
+	keep   bool // the menu stays open after a click
 }
 
 type Menu struct {
@@ -50,7 +51,7 @@ func NewMenu(p *Pet) *Menu {
 		top: loadImage("menu_gora.png"), mid: loadImage("menu_srodek.png"), bottom: loadImage("menu_dol.png"),
 		leaf: loadImage("listek.png")}
 	for _, k := range []string{"poglaszcz", "spac", "obudz", "pobaw", "czytaj", "przeciagnij", "wiekszy", "mniejszy",
-		"nadol", "start_on", "start_off", "zamknij"} {
+		"tempo_0", "tempo_1", "tempo_2", "tempo_3", "nadol", "start_on", "start_off", "zamknij"} {
 		m.icons[k] = loadImage("ico_" + k + ".png")
 		if k != "start_on" && k != "start_off" {
 			m.labels[k] = loadImage("lbl_" + k + ".png")
@@ -67,33 +68,38 @@ func NewMenu(p *Pet) *Menu {
 func (m *Menu) Open() {
 	p := m.p
 	m.items = nil
-	m.items = append(m.items, menuItem{"poglaszcz", p.click})
+	m.items = append(m.items, menuItem{label: "poglaszcz", action: p.click})
 	if p.state == "sleep" {
-		m.items = append(m.items, menuItem{"obudz", func() { p.do("stretch", "sit") }})
+		m.items = append(m.items, menuItem{label: "obudz", action: func() { p.do("stretch", "sit") }})
 	} else {
-		m.items = append(m.items, menuItem{"spac", func() { p.do("sleep") }})
+		m.items = append(m.items, menuItem{label: "spac", action: func() { p.do("sleep") }})
 	}
-	m.items = append(m.items, menuItem{"pobaw", p.play})
-	m.items = append(m.items, menuItem{"czytaj", func() { p.do("read") }})
-	m.items = append(m.items, menuItem{"przeciagnij", func() { p.do("stretch", "sit") }})
+	m.items = append(m.items, menuItem{label: "pobaw", action: p.play})
+	m.items = append(m.items, menuItem{label: "czytaj", action: func() { p.do("read") }})
+	m.items = append(m.items, menuItem{label: "przeciagnij", action: func() { p.do("stretch", "sit") }})
+	tempo := len(m.items)
+	m.items = append(m.items, menuItem{label: paceLabel(p.cfg.Pace), keep: true, action: func() {
+		p.setPace((p.cfg.Pace + 1) % len(paces))
+		m.items[tempo].label = paceLabel(p.cfg.Pace)
+	}})
 	if p.cfg.Scale < 4 {
-		m.items = append(m.items, menuItem{"wiekszy", func() { p.setScale(p.cfg.Scale + 1) }})
+		m.items = append(m.items, menuItem{label: "wiekszy", action: func() { p.setScale(p.cfg.Scale + 1) }})
 	}
 	if p.cfg.Scale > 1 {
-		m.items = append(m.items, menuItem{"mniejszy", func() { p.setScale(p.cfg.Scale - 1) }})
+		m.items = append(m.items, menuItem{label: "mniejszy", action: func() { p.setScale(p.cfg.Scale - 1) }})
 	}
 	if p.cfg.FloorUp > 0 {
-		m.items = append(m.items, menuItem{"nadol", func() {
+		m.items = append(m.items, menuItem{label: "nadol", action: func() {
 			p.cfg.FloorUp = 0
 			saveConfig(p.cfg)
 		}})
 	}
 	if autostartEnabled() {
-		m.items = append(m.items, menuItem{"start_on", func() { _ = setAutostart(false) }})
+		m.items = append(m.items, menuItem{label: "start_on", action: func() { _ = setAutostart(false) }})
 	} else {
-		m.items = append(m.items, menuItem{"start_off", func() { _ = setAutostart(true) }})
+		m.items = append(m.items, menuItem{label: "start_off", action: func() { _ = setAutostart(true) }})
 	}
-	m.items = append(m.items, menuItem{"zamknij", func() { p.quit = true }})
+	m.items = append(m.items, menuItem{label: "zamknij", action: func() { p.quit = true }})
 	m.open = true
 	m.hover = -1
 }
@@ -107,6 +113,7 @@ func (p *Pet) setScale(s int) {
 	p.cfg.Scale = s
 	p.baseX = p.clampX(cx - p.baseW()/2)
 	p.baseY = p.floorY()
+	p.center()
 	p.cfg.X = p.baseX
 	saveConfig(p.cfg)
 }
@@ -125,7 +132,10 @@ func (m *Menu) size() (int, int) {
 // frame rectangle inside the actual window (DIP)
 func (m *Menu) rect() (x, y, w, h float64) {
 	mw, _ := m.size()
-	return math.Floor((float64(m.p.winW) - float64(mw)) / 2), 4 + menuSmokeH, float64(mw), float64(m.frameH())
+	ox, _ := m.p.canvasOrigin() // centred on the cat, as far as the window allows
+	x = math.Floor(ox + (m.p.baseW()-float64(mw))/2)
+	x = math.Max(0, math.Min(float64(m.p.winW-mw), x))
+	return x, 4 + menuSmokeH, float64(mw), float64(m.frameH())
 }
 
 func (m *Menu) handle(mx, my float64) {
@@ -144,9 +154,9 @@ func (m *Menu) handle(mx, my float64) {
 	}
 	if inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft) || inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonRight) {
 		if m.hover >= 0 && inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft) {
-			act := m.items[m.hover].action
-			m.open = false
-			act()
+			it := m.items[m.hover]
+			m.open = it.keep
+			it.action()
 			return
 		}
 		inside := mx >= x && mx < x+w && my >= y && my < y+h

@@ -65,6 +65,10 @@ ICONS = {
     'pobaw': ['cc...cc.', 'cHc.cHc.', 'cHcdcHc.', '.ccdcc..', '..tdt...', '.tHdHt..', '.tt.tt..'],
     'wiekszy': ['...cc...', '...cc...', '...cc...', 'cccccccc', 'cccccccc', '...cc...', '...cc...', '...cc...'],
     'mniejszy': ['cccccccc', 'cccccccc'],
+    'tempo_0': ['........', '........', '........', '........', 'cc......', 'cc......', 'cc......'],
+    'tempo_1': ['........', '........', '...cc...', '...cc...', 'cc.cc...', 'cc.cc...', 'cc.cc...'],
+    'tempo_2': ['......cc', '......cc', '...cc.cc', '...cc.cc', 'cc.cc.cc', 'cc.cc.cc', 'cc.cc.cc'],
+    'tempo_3': ['cc......', 'cccc....', 'cccccc..', 'cccccccc', 'cccccc..', 'cccc....', 'cc......'],
     'nadol': ['...cc...', '...cc...', '...cc...', 'cc.cc.cc', '.cccccc.', '..cccc..', '...cc...', 'tttttttt'],
     'start_on': ['tttttt.H', 't.....HH', 't....HH.', 'tH..HH..', 'tHHHH.t.', 't.HH..t.', 'tttttt..'],
     'start_off': ['ttttttt.', 't.....t.', 't.....t.', 't.....t.', 't.....t.', 't.....t.', 'ttttttt.'],
@@ -114,7 +118,8 @@ strip.save(A / 'klebek.png')
 
 # ---------- brakujące napisy (ten sam krój co pozostałe) ----------
 font = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', 12)
-for k, t in {'pobaw': 'Pobaw się', 'start': 'Start z systemem'}.items():
+for k, t in {'pobaw': 'Pobaw się', 'start': 'Start z systemem', 'tempo_0': 'Tempo: spokojne',
+             'tempo_1': 'Tempo: zwykłe', 'tempo_2': 'Tempo: żywe', 'tempo_3': 'Tempo: pokaz'}.items():
     w = round(font.getlength(t)) + 3
     im = Image.new('RGBA', (w, 17), (*FUR[0], 0))
     ImageDraw.Draw(im).text((1, 1), t, font=font, fill=(*FUR[0], 255))

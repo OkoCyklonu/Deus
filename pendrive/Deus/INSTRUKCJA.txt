@@ -11,6 +11,9 @@ CO MOŻNA Z NIM ROBIĆ
   puścisz, będzie odtąd jego „podłoga” (np. na górze paska zadań).
 - Prawy klik: menu – pogłaszcz, idź spać, pobaw się, poczytaj, przeciągnij się,
   większy / mniejszy, „Na dół ekranu”, „Start z systemem” i „Zamknij”.
+- „Tempo” w menu: spokojne, zwykłe albo żywe. Klikaj, żeby zmienić, jak często
+  kotek zmienia zajęcie (w spokojnym dłużej siedzi, leży, czyta i śpi).
+  „Pokaz” prezentuje po kolei wszystko, co kotek umie.
 - „Start z systemem” kopiuje kotka na komputer, więc potem pendrive
   nie jest już potrzebny.
 - Na Windowsie kotek sam się chowa, gdy grasz albo oglądasz coś na pełnym

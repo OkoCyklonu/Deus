@@ -13,6 +13,8 @@ type Config struct {
 	FloorUp float64 `json:"floor_up"`
 	// X: last horizontal window position (DIP); -1 = not set.
 	X float64 `json:"x"`
+	// Pace: how often the cat changes what it does, index into paces.
+	Pace int `json:"pace"`
 }
 
 func configPath() string {
@@ -24,7 +26,7 @@ func configPath() string {
 }
 
 func loadConfig() Config {
-	c := Config{Scale: 2, FloorUp: 0, X: -1}
+	c := Config{Scale: 2, FloorUp: 0, X: -1, Pace: paceNormal}
 	p := configPath()
 	if p == "" {
 		return c
@@ -36,6 +38,9 @@ func loadConfig() Config {
 	_ = json.Unmarshal(b, &c)
 	if c.Scale < 1 || c.Scale > 4 {
 		c.Scale = 2
+	}
+	if c.Pace < 0 || c.Pace >= len(paces) {
+		c.Pace = paceNormal
 	}
 	if c.FloorUp < 0 {
 		c.FloorUp = 0

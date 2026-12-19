@@ -169,7 +169,10 @@ def no_sparks(im, i):
         im.putalpha(a)
 
 
-MOT = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 9, 10, 11, 12, 13, 14, 15, 16]
+# dwie rundy łapania: po pierwszej motyl odlatuje kawałek i wraca
+_LAP, _LAP_MS = [4, 5, 6, 7, 8, 9, 10, 11, 12, 9, 10, 11, 12], [170, 150, 170, 170, 190, 170, 150, 150, 170, 170, 150, 150, 170]
+MOT = [0, 1, 2, 3, *_LAP, 13, 14, 2, 3, *_LAP, 9, 10, 11, 12, 13, 14, 15, 16]
+MOT_MS = [260, 260, 240, 190, *_LAP_MS, 240, 340, 350, 230, *_LAP_MS, 170, 150, 150, 170, 180, 220, 240, 200]
 SKA = [0, 1, 2, 3, 4, 5, 4, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16]
 ANIMS.update({
     # puff: skąd leci obłoczek (surowe px); program wypuszcza go na piątej klatce paska
@@ -185,7 +188,7 @@ ANIMS.update({
                  ms=[80, 55, 70, 55, 55, 80, 60, 90, 120]),
     # fly: tor motyla (surowe px), po jednym punkcie na klatkę; motyla rysuje program
     'motyl': dict(src='motyl-pixellab/klatki', seq=MOT, a='siedzi', b='siedzi', scaled=True, edit=solo,
-                  ms=[260, 260, 240, 190, 170, 150, 170, 170, 190, 170, 150, 150, 170, 170, 150, 150, 170, 180, 220, 240, 200],
+                  ms=MOT_MS,
                   fly={0: (252, 14), 1: (244, 32), 2: (227, 40), 3: (212, 37), 4: (190, 32), 5: (172, 38), 6: (161, 32),
                        7: (166, 20), 8: (182, 18), 9: (197, 30), 10: (204, 46), 11: (210, 60), 12: (214, 44),
                        13: (222, 37), 14: (237, 30), 15: (248, 20), 16: (256, 8)}),
@@ -319,6 +322,42 @@ def convert(path, dx=0, dy=0, mouth=False, leafbox=None, edit=None, wall=None, k
     return sm
 
 
+# Ciemne plamki na jasnym pasie ogona (px paska), ślad po szwie z generatora.
+SPECKS = {
+    'wychyla': {4: [(35, 43)], 5: [(27, 46), (27, 47)], 6: [(22, 51), (22, 52)]},
+    'zagladanie': {1: [(30, 51), (30, 50)], 2: [(27, 49)]},
+}
+SPECKS['chowa'] = {7 - i: q for i, q in SPECKS['wychyla'].items()}
+
+
+def fix_tail(f, specks=()):
+    """Zamalowuje dziurki (do 3 px) i plamki w ogonie kolorem jaśniejszego sąsiada z lewej lub prawej."""
+    px, (w, h) = f.load(), f.size
+    todo = set(specks)
+    left = {(x, y) for y in range(h) for x in range(w) if not px[x, y][3]}
+    while left:
+        comp = [left.pop()]
+        for x, y in comp:
+            for n in ((x+1, y), (x-1, y), (x, y+1), (x, y-1)):
+                if n in left:
+                    left.remove(n)
+                    comp.append(n)
+        if len(comp) <= 3 and all(0 < x < w - 1 and 0 < y < h - 1 for x, y in comp):
+            todo.update(comp)
+    new = {}
+    for x, y in todo:
+        near = []
+        for d in (-1, 1):
+            X = x + d
+            while (X, y) in todo:
+                X += d
+            near.append(px[X, y])
+        new[x, y] = max((q for q in near if q[3]), key=lambda q: sum(q[:3]))
+    for q, c in new.items():
+        px[q] = c
+    return f
+
+
 META = json.loads((ASSETS / 'anims.json').read_text())
 
 
@@ -395,7 +434,8 @@ for name, L in LOOPS.items():
         if fr:
             strip = Image.new('RGBA', (w * 8, h))
             for i, f in enumerate(fr):
-                strip.paste(f.crop((x0, y0, x1, y1)), (i * w, 0))
+                f = f.crop((x0, y0, x1, y1))
+                strip.paste(fix_tail(f, SPECKS[name].get(i, ())) if L.get('wall') else f, (i * w, 0))
             strip.save(ASSETS / f'{name}_{v}.png')
             strip.save(ART / f'animacje/{name}_{v}.png')
     off = 0 if L.get('wall') else (bb[0][0] + bb[0][2]) // 2 - (x0 + w // 2)
@@ -450,7 +490,8 @@ for name, A in ANIMS.items():
     assert w <= 100 and h <= 109, (name, w, h)  # tyle mieści okno
     strip = Image.new('RGBA', (w * len(fr), h))
     for i, f in enumerate(fr):
-        strip.paste(f.crop((x0, y0, x1, y1)), (i * w, 0))
+        f = f.crop((x0, y0, x1, y1))
+        strip.paste(fix_tail(f, SPECKS[name].get(i, ())) if A.get('wall') else f, (i * w, 0))
     strip.save(ART / f'animacje/{name}_a.png')
     if A.get('unused'):
         META.pop(name, None)

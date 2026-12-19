@@ -11,10 +11,12 @@ import (
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
 )
 
-// Logical canvas (art pixels). The window is CW*scale x CH*scale device-independent pixels.
+// Logical canvas (art pixels). The window is the canvas with a margin of MX on both
+// sides, times scale, in device-independent pixels.
 const (
 	CW  = 100
 	CH  = 110
+	MX  = 28 // room for shiftArt, see slack
 	TPS = 30
 )
 
@@ -59,6 +61,7 @@ type Pet struct {
 	awake    float64 // seconds since last sleep
 	lastPick string
 	animDone bool     // a "once" animation has finished
+	bag      []string // what is left to show, see nextShown
 	queue    []string // states to play next, see do()
 	parts    []particle
 	zTimer   float64
@@ -68,6 +71,11 @@ type Pet struct {
 	winW, winH   int
 	actX, actY   int
 	placed       bool
+	// slack is how far (DIP) the canvas stands from the middle of the window. A moved
+	// window shows its old picture for one more frame, so a new pose must never move it:
+	// the canvas is shifted inside the window instead, and walking evens it out.
+	slack int
+	winX  int // left edge of the window when the menu is closed
 
 	// mouse
 	pressed      bool
@@ -152,6 +160,41 @@ func (p *Pet) clampX(x float64) float64 {
 	return math.Max(x0, math.Min(x1-p.baseW(), x))
 }
 
+func (p *Pet) margin() int { return MX * p.cfg.Scale }
+
+// center puts the canvas back in the middle of the window.
+func (p *Pet) center() {
+	p.slack = 0
+	p.winX = int(math.Round(p.baseX)) - p.margin()
+}
+
+// follow moves the window after the cat and uses the movement to bring slack back to 0.
+func (p *Pet) follow() {
+	x, m := int(math.Round(p.baseX)), p.margin()
+	want := x - m - p.slack
+	if d := want - p.winX; d != 0 {
+		dir := 1
+		if d < 0 {
+			dir = -1
+		}
+		if behind := -dir * p.slack; behind > 0 {
+			// the cat catches up with the middle while the window stands still
+			p.slack += dir * min(behind, dir*d)
+		} else if -behind > 4*p.cfg.Scale {
+			// the window goes a little faster than the cat; too little to be seen
+			p.slack -= dir * max(1, p.cfg.Scale/2)
+		}
+	}
+	p.slack = max(-m, min(m, p.slack))
+	p.winX = x - m - p.slack
+	if p.state != "drag" { // keep the whole window on the screen
+		x0, _, x1, _ := usable()
+		w := int(p.baseW()) + 2*m
+		p.winX = max(int(math.Ceil(x0)), min(int(x1)-w, p.winX))
+		p.slack = x - m - p.winX
+	}
+}
+
 // menuAbove is how much of the cat (art px) stays visible below the menu.
 const menuAbove = 88
 
@@ -166,9 +209,11 @@ func (p *Pet) place() {
 		}
 		p.baseX = math.Max(x0, math.Min(x1-p.baseW(), p.baseX))
 		p.baseY = p.floorY()
+		p.center()
 	}
-	w, h := int(p.baseW()), int(p.baseH())
-	ax, ay := p.baseX, p.baseY
+	p.follow()
+	w, h := int(p.baseW())+2*p.margin(), int(p.baseH())
+	ax, ay := float64(p.winX), p.baseY
 	if p.menu.open {
 		mw, mh := p.menu.size()
 		if mw+8 > w {
@@ -221,10 +266,15 @@ func (p *Pet) dir() float64 {
 	return -1
 }
 
-// shiftArt moves the window so that a pose standing n art px off the strip
-// centre appears exactly where the previous pose was.
+// shiftArt moves the canvas so that a pose standing n art px off the strip
+// centre appears exactly where the previous pose was. The window stays put.
 func (p *Pet) shiftArt(n int) {
-	p.baseX -= p.dir() * float64(n) * p.scale() // mirrored when flipped
+	d := -p.dir() * float64(n) // mirrored when flipped
+	p.baseX += d * p.scale()
+	p.slack += int(d) * p.cfg.Scale
+	for i := range p.parts {
+		p.parts[i].x -= d // hearts and smoke stay where they are, too
+	}
 }
 
 // ---- postures and transitions
@@ -299,6 +349,9 @@ func path(from, to int) (q []string) {
 	return q
 }
 
+// sleepLift is how long (s) the sleeping cat takes to float up or to come back down.
+const sleepLift = 1.2
+
 // do makes the cat perform the given states one after another, with all the
 // transitions in between. A transition that is already playing is finished first.
 func (p *Pet) do(states ...string) {
@@ -308,7 +361,7 @@ func (p *Pet) do(states ...string) {
 		q = append(q, "stop")
 	}
 	for _, s := range states {
-		if s == "sleep" && at != asleep && p.state != "yawn" && rand.Float64() < 0.75 {
+		if s == "sleep" && at != asleep && !p.show() && p.state != "yawn" && rand.Float64() < 0.75 {
 			q = append(q, path(at, sitting)...)
 			at = sitting
 			q = append(q, "yawn")
@@ -323,6 +376,10 @@ func (p *Pet) do(states ...string) {
 	}
 	if p.state == "float" && p.offY < -1 {
 		p.dur = math.Min(p.dur, p.t+0.9) // come down gently first
+		return
+	}
+	if p.state == "sleep" && p.offY < -0.5 {
+		p.dur = math.Min(p.dur, p.t+sleepLift)
 		return
 	}
 	p.next()
@@ -352,19 +409,22 @@ func (p *Pet) setState(s string) {
 	switch s {
 	case "sit":
 		p.setAnim("siedzi")
-		p.dur = rnd(7, 15)
+		p.dur = p.rest(7, 15)
+		if p.show() {
+			p.dur = rnd(1.5, 3) // a breath between two numbers
+		}
 	case "lie":
 		p.setAnim("lezy")
-		p.dur = rnd(12, 24)
+		p.dur = p.rest(12, 24)
 	case "read":
 		p.setAnim("czyta")
-		p.dur = rnd(14, 28)
+		p.dur = p.rest(14, 28)
 	case "back":
 		p.setAnim("tylem")
-		p.dur = rnd(6, 12)
+		p.dur = p.rest(6, 12)
 	case "sleep":
 		p.setAnim("spi")
-		p.dur = rnd(45, 100)
+		p.dur = p.rest(45, 100)
 		p.zTimer = 0.5
 	case "wave":
 		p.setAnim("macha")
@@ -414,7 +474,7 @@ func (p *Pet) setState(s string) {
 		p.setAnim("laduje")
 	case "float":
 		p.setAnim("lewituje")
-		p.dur = rnd(7, 12)
+		p.dur = p.rest(7, 12)
 		p.vx = rnd(-6, 6) * p.scale()
 	case "peek":
 		p.setAnim("idzie")
@@ -424,6 +484,72 @@ func (p *Pet) setState(s string) {
 		p.dur = 120
 	case "drag":
 		p.setAnim("lewituje")
+	}
+}
+
+// pace says how lively the cat is. Only resting (sitting, lying, reading, sleeping...)
+// takes more or less time; a sneeze always lasts the same, but comes more or less often.
+type pace struct {
+	rest   float64 // multiplies the time spent in one resting state
+	active float64 // multiplies the chance of picking something lively
+}
+
+const paceNormal = 1
+
+var paces = []pace{{2.5, 0.6}, {1, 1}, {0.45, 1.4}, {0.25, 1}} // calm, normal, lively, show
+
+func (p *Pet) pace() pace { return paces[p.cfg.Pace] }
+
+// show: the cat goes through everything it can do, with short breaks in between.
+func (p *Pet) show() bool { return p.cfg.Pace == 3 }
+
+// rest draws the length of a resting state.
+func (p *Pet) rest(a, b float64) float64 {
+	if p.show() {
+		return rnd(4, 6)
+	}
+	return rnd(a, b) * p.pace().rest
+}
+
+// nextShown takes the next activity out of a shuffled bag, so that nothing
+// comes again before everything else has been shown.
+func (p *Pet) nextShown() string {
+	for {
+		if len(p.bag) == 0 {
+			p.bag = []string{"lie", "read", "back", "sleep", "walk", "float", "peek", "stretch", "yawn", "wash",
+				"ear", "sneeze", "butterfly", "pounce", "wave"}
+			rand.Shuffle(len(p.bag), func(i, j int) { p.bag[i], p.bag[j] = p.bag[j], p.bag[i] })
+			if p.bag[0] == p.lastPick {
+				p.bag = append(p.bag[1:], p.bag[0])
+			}
+		}
+		s := p.bag[0]
+		p.bag = p.bag[1:]
+		if s == "pounce" && !p.roomAhead(pounceArt) {
+			continue
+		}
+		p.lastPick = s
+		return s
+	}
+}
+
+func paceLabel(i int) string { return "tempo_" + strconv.Itoa(i) }
+
+// setPace also stretches or shortens what is left of the current rest.
+func (p *Pet) setPace(i int) {
+	k := paces[i].rest / p.pace().rest
+	p.cfg.Pace = i
+	saveConfig(p.cfg)
+	switch p.state {
+	case "sit", "lie", "read", "back", "sleep", "float":
+		// the last moments are for landing softly, leave them alone
+		if left := p.dur - p.t; left > sleepLift {
+			left = math.Max(sleepLift, left*k)
+			if p.show() {
+				left = math.Min(left, 4)
+			}
+			p.dur = p.t + left
+		}
 	}
 }
 
@@ -452,18 +578,29 @@ func (p *Pet) pickTarget() {
 	p.flip = !left
 	n := 1
 	if k := strides(left); k > 1 {
+		if p.show() {
+			k = min(k, 3)
+		}
 		n += rand.Intn(k)
 	}
 	p.targetX = p.baseX + p.dir()*(first+float64(n)*stride)*p.scale()
 }
 
 func (p *Pet) pickNext() {
+	if p.show() {
+		if p.state != "sit" {
+			p.do("sit")
+		} else {
+			p.do(p.nextShown())
+		}
+		return
+	}
 	type opt struct {
 		s string
 		w float64
 	}
 	sleepW := 6.0
-	if p.awake > 240 {
+	if p.awake > 240*p.pace().rest {
 		sleepW = 40
 	}
 	pounceW := 5.0
@@ -473,6 +610,13 @@ func (p *Pet) pickNext() {
 	opts := []opt{{"sit", 26}, {"lie", 14}, {"read", 12}, {"back", 6}, {"walk", 20},
 		{"float", 7}, {"peek", 5}, {"stretch", 6}, {"yawn", 5}, {"wash", 12}, {"sleep", sleepW},
 		{"ear", 14}, {"sneeze", 5}, {"butterfly", 7}, {"pounce", pounceW}}
+	for i, o := range opts {
+		switch o.s {
+		case "sit", "lie", "read", "back", "sleep", "float":
+		default:
+			opts[i].w *= p.pace().active
+		}
+	}
 	total := 0.0
 	for _, o := range opts {
 		if o.s != p.lastPick {
@@ -537,9 +681,18 @@ func (p *Pet) Update() {
 			p.zTimer = rnd(1.1, 1.8)
 			p.spawnZ()
 		}
-		if p.t > p.dur && p.loopStart() {
-			p.awake = 0
-			p.do("stretch", "sit")
+		// hovers a little above the floor, rising and sinking slowly
+		lift := math.Max(0, math.Min(1, math.Min(p.t, p.dur-p.t)/sleepLift))
+		lift *= lift * (3 - 2*lift)
+		p.offY = -lift * (7 + math.Sin(p.t*1.6)*2)
+		if p.t > p.dur {
+			p.offY = 0
+			if len(p.queue) > 0 { // woken up, see do()
+				p.next()
+			} else if p.loopStart() {
+				p.awake = 0
+				p.do("stretch", "sit")
+			}
 		}
 	case "stretch", "yawn", "wash", "wave", "sneeze", "ear", "butterfly", "pounce", "stop", "standup", "sitdown", "doze", "wake",
 		"liedown", "getup", "takebook", "putbook", "turnaway", "turnback", "liftoff", "land":
@@ -823,7 +976,8 @@ func (p *Pet) handleInput() {
 	if inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft) && p.hitCat(mx, my) && p.state != "peek" {
 		p.pressed = true
 		p.dragging = false
-		p.grabX, p.grabY = mx, my
+		ox, oy := p.canvasOrigin()
+		p.grabX, p.grabY = mx-ox, my-oy
 		p.pressSX, p.pressSY = float64(p.actX)+mx, float64(p.actY)+my
 	}
 	if p.pressed {
