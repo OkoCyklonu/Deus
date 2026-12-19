@@ -21,7 +21,8 @@ Folder projektu u Julki: `C:\Users\julka\Desktop\APP\Deus` (Windows). Julka nie 
    Jeśli klatki przyjdą z innego generatora: wyciąć, zrobić pixel art w tej samej skali i palecie, ułożyć w pasek, dodać do programu, przebudować, wysłać nowe pliki do jej folderu (pendrive + zip).
 2. Zebrać od Julki uwagi z testów (tempo, częstotliwość zachowań, ruch ogona) i poprawić w kodzie.
 3. ✅ Kichanie, trzepnięcie uchem, skok i motyl są gotowe (podgląd: `pixel-art/v8_nowe_zabawy.gif`).
-4. Przed wręczeniem: test na Debianie/Omarchy (reguły Hyprlanda w `pendrive/Deus/Hyprland/` są niesprawdzone; składnia zależy od wersji Hyprlanda).
+4. ⏸️ **Cząsteczki z ogona: Julka się zastanawia, NIE wstawiać do programu bez jej decyzji.** Są tylko podglądy w `pixel-art/probki/`, robi je `zrodla/grafika/probka_czasteczek.py <plik.gif> [kreski|plomien]`. Aktualna wersja to `plomien_ogona.gif`: pionowe kreseczki 1 px z obu stron ogona zbiegają się w czubek nad końcówką, zawsze za głową, łapkami i tułowiem (`is_body`). Wcześniejsze próby: `dym_z_ogona.gif`, `czasteczki_ogona.gif` (kłębki), `kreseczki_ogona.gif`. Claude poleca ilość „dużo”. Przy wstawianiu trzeba zaznaczyć ogon we wszystkich animacjach (teraz tylko `siedzi` i `idzie`).
+5. Przed wręczeniem: test na Debianie/Omarchy (reguły Hyprlanda w `pendrive/Deus/Hyprland/` są niesprawdzone; składnia zależy od wersji Hyprlanda).
 
 ## Jak to jest zbudowane
 
