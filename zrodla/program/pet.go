@@ -78,6 +78,12 @@ type Pet struct {
 	// the canvas is shifted inside the window instead, and walking evens it out.
 	slack int
 	winX  int // left edge of the window when the menu is closed
+	// tall: the window always has room for the menu, so opening it changes neither the
+	// size nor the position (the old picture would be seen in the wrong place for a few
+	// frames). Clicks above the cat go through, see setInputArea.
+	tall    bool
+	blankIn int // ticks left until a window of another size may be shown, see resize
+	blank   bool
 
 	// mouse
 	pressed      bool
@@ -103,6 +109,7 @@ func NewPet() *Pet {
 		variant: 'a',
 	}
 	p.menu = NewMenu(p)
+	p.tall = canSetInputArea()
 	p.setState("sit")
 	if st := os.Getenv("DEUS_STATE"); st != "" { // for testing
 		p.setState(st)
@@ -213,26 +220,63 @@ func (p *Pet) place() {
 		p.center()
 	}
 	p.follow()
-	w, h := int(p.baseW())+2*p.margin(), int(p.baseH())
+	if p.blankIn > 0 {
+		p.blankIn--
+		if p.blankIn == blankAfter {
+			p.resize()
+		} else if p.blankIn == 0 {
+			p.blank = false
+		}
+		return // the window must not move either while it is changing
+	}
+	if w, h := p.windowSize(); p.tall && p.winW != 0 && (w != p.winW || h != p.winH) {
+		p.blank, p.blankIn = true, blankBefore+blankAfter
+		return
+	}
+	p.resize()
+}
+
+// A new size of the window reaches the screen before the new picture does. When the cat
+// grows or shrinks nothing is drawn for these few ticks, so it does not jump around.
+const (
+	blankBefore = 2
+	blankAfter  = 3
+)
+
+// windowSize in DIP
+func (p *Pet) windowSize() (w, h int) {
+	w, h = int(p.baseW())+2*p.margin(), int(p.baseH())
+	if !p.menu.open && !p.tall {
+		return
+	}
+	mw, mh := p.menu.size()
+	if p.tall {
+		mh = p.menu.maxH() // whatever is in the menu, the size stays the same
+	}
+	w = max(w, mw+8)
+	_, top, _, bottom := usable()
+	need := mh + 8
+	if above := need + int(menuAbove*p.scale()); p.tall {
+		need = max(need, min(above, int(bottom-top)))
+	} else if above >= h && p.baseY+p.baseH()-float64(above) >= top && p.baseY+p.baseH() <= bottom {
+		need = above // the menu hangs over the cat's head
+	}
+	return w, max(h, need)
+}
+
+func (p *Pet) resize() {
+	w, h := p.windowSize()
 	ax, ay := float64(p.winX), p.baseY
-	if p.menu.open {
-		mw, mh := p.menu.size()
-		if mw+8 > w {
-			ax -= float64(mw+8-w) / 2
-			w = mw + 8
-		}
-		need := mh + 8
-		_, top, _, bottom := usable()
-		if above := need + int(menuAbove*p.scale()); above >= h && p.baseY+p.baseH()-float64(above) >= top && p.baseY+p.baseH() <= bottom {
-			need = above // the menu hangs over the cat's head
-		}
-		if need > h {
-			ay -= float64(need - h)
-			h = need
-		}
+	if base := int(p.baseW()) + 2*p.margin(); w > base {
+		ax -= float64(w-base) / 2
+	}
+	ay -= float64(h) - p.baseH()
+	if (p.menu.open || p.tall) && p.state != "drag" {
 		mwid, mhei := monitorSize()
 		ax = math.Max(0, math.Min(mwid-float64(w), ax))
 		ay = math.Max(0, math.Min(mhei-float64(h), ay))
+	} else if p.tall {
+		ay = math.Max(0, ay) // window managers do not like windows that stick out at the top
 	}
 	if w != p.winW || h != p.winH {
 		p.winW, p.winH = w, h
@@ -243,6 +287,22 @@ func (p *Pet) place() {
 		p.actX, p.actY = ix, iy
 		ebiten.SetWindowPosition(ix, iy)
 	}
+	if p.tall {
+		p.setInput()
+	}
+}
+
+// setInput tells the system which part of the window takes clicks: everything while the
+// menu is open, otherwise only the strip with the cat.
+func (p *Pet) setInput() {
+	y0, y1 := 0, p.winH
+	if !p.menu.open {
+		_, oy := p.canvasOrigin()
+		y0 = max(0, min(p.winH, int(oy)))
+		y1 = max(y0, min(p.winH, int(math.Ceil(oy+p.baseH()))))
+	}
+	s := dsf()
+	setInputArea(0, int(float64(y0)*s), int(math.Ceil(float64(p.winW)*s)), int(math.Ceil(float64(y1-y0)*s)))
 }
 
 // ---------- behaviour ----------
@@ -965,6 +1025,9 @@ func (p *Pet) hitCat(dx, dy float64) bool {
 }
 
 func (p *Pet) handleInput() {
+	if p.blank {
+		return
+	}
 	mx, my := cursorDIP()
 
 	if p.menu.open {
@@ -1067,6 +1130,9 @@ func (p *Pet) Tick() error {
 }
 
 func (p *Pet) Draw(screen *ebiten.Image) {
+	if p.blank {
+		return
+	}
 	s := dsf()
 	px := p.scale() * s
 	ox, oy := p.canvasOrigin()

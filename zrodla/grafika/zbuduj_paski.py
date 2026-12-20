@@ -37,6 +37,9 @@ W8 = list(range(9))
 KS_K = {1: .88, 2: .88, 3: .88, 4: .88, 5: .94, 6: 1.04}  # kotek maleje tu dopiero, gdy otwiera książkę
 MACH = [0, 1, 2, 3, 4, 5, 4, 3, 2, 3, 4, 5, 6, 7, 8]
 ZAS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+# (klatka, sy): klatka pośrednia, ta sama poza przygnieciona w pionie do podłogi, żeby głowa opadała płynnie
+ZASYPIA = [0, 1, 2, (2, .95), 3, (3, .95), 4, (4, .95), 5, 6, 7, 8, 9, 10, 11, 12]
+KLADZIE = [0, 1, 2, (2, .925), 3, (3, .945), 4, 5, (5, .96), 6, 7, 8]
 ZAS_DY = {2: 2, 3: 10, 4: 19, 5: 28, 6: 8, 7: -2, 8: -3, 9: -3, 10: -2, 11: -1}  # kot unosił się nad podłogę
 MYJE = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
 WST = list(range(9))
@@ -51,8 +54,9 @@ ANIMS = {
                   ms=[200, 120, 120, 120, 110, 110, 110, 130, 130]),
     'ziewa': dict(src='ziewa-pixellab/klatki', seq=list(range(9)), a='siedzi', b='siedzi', mouth=True,
                   ms=[150, 220, 150, 240, 300, 300, 220, 260, 150]),
-    'zasypia': dict(src='zasypia-pixellab/klatki', seq=ZAS, dy=ZAS_DY, a='siedzi', b='spi',
-                    ms=[200, 260, 420, 420, 220, 170, 130, 130, 150, 180, 200, 220, 300]),
+    'zasypia': dict(src='zasypia-pixellab/klatki', seq=ZASYPIA, dy=ZAS_DY, a='siedzi', b='spi',
+                    # skrajne klatki są krótkie, bo te same pozy widać też tuż przed i tuż po pasku
+                    ms=[60, 130, 170, 140, 150, 120, 130, 110, 120, 120, 120, 130, 140, 150, 160, 60]),
     'budzi': dict(src='zasypia-pixellab/klatki', seq=ZAS[::-1], dy=ZAS_DY, a='spi', b='siedzi',
                   ms=[250, 160, 150, 130, 110, 110, 110, 130, 160, 260, 260, 180, 150]),
     'myje': dict(src='myje-pixellab/klatki', seq=MYJE[:10] + MYJE[2:], a='siedzi', b='siedzi', mouth=True,
@@ -132,8 +136,8 @@ def fly_edit(im, i):
 ANIMS.update({
     'macha': dict(src='macha-pixellab/klatki', seq=MACH, a='siedzi', b='siedzi', mouth=True,
                   ms=[90, 120] + [140] * 10 + [130, 130, 130]),
-    'kladzie': dict(src='kladzie-pixellab/klatki', seq=W8, a='siedzi', b='lezy',
-                    ms=[130, 130, 130, 140, 140, 150, 140, 140, 140]),
+    'kladzie': dict(src='kladzie-pixellab/klatki', seq=KLADZIE, a='siedzi', b='lezy',
+                    ms=[60, 90, 110, 100, 110, 100, 120, 120, 110, 120, 130, 60]),
     'podnosi': dict(src='kladzie-pixellab/klatki', seq=W8[::-1], a='lezy', b='siedzi',
                     ms=[130, 120, 120, 140, 130, 130, 120, 120, 120]),
     'ksiazka': dict(src='ksiazka-pixellab/klatki', k=KS_K, seq=W8, a='siedzi', b='czyta',
@@ -273,7 +277,7 @@ def mask(im, test):
     return m.resize((202, 101), Image.BOX).load()
 
 
-def convert(path, dx=0, dy=0, mouth=False, leafbox=None, edit=None, wall=None, k=1):
+def convert(path, dx=0, dy=0, mouth=False, leafbox=None, edit=None, wall=None, k=1, sy=1):
     src = Image.open(path).convert('RGBA')
     if wall:
         src.paste((0, 0, 0, 0), (wall, 0, src.width, src.height))
@@ -285,15 +289,18 @@ def convert(path, dx=0, dy=0, mouth=False, leafbox=None, edit=None, wall=None, k
     if leafbox:
         paint_leaf(src, leafbox)
     im = Image.new('RGBA', (CW, CH))
-    if k != 1:  # skalowanie względem środka podłogi (128, 252)
-        size = round(src.width * k), round(src.height * k)
+    if k != 1 or sy != 1:  # skalowanie względem środka podłogi (128, 252)
+        size = round(src.width * k), round(src.height * k * sy)
         src = src.convert('RGBa').resize(size, Image.LANCZOS).convert('RGBA')
         src.putalpha(src.getchannel('A').point(lambda v: 255 if v >= 128 else 0))
     ox, oy = OX + dx + round(128 - 128 * k), dy + round(252 - 252 * k)
+    if sy != 1:  # łapy zostają na podłodze
+        oy += round((252 - dy) * k * (1 - sy))
     im.paste(src, (ox, oy))
     leaf = leaf_mask(im)
     if leafbox and 'ksiazka' not in str(path):  # tylko liść, bez koralików przy pasku
         x, y, rx, ry = (q * k for q in leafbox)
+        y, ry = y * sy, ry * sy
         only = Image.new('L', im.size)
         ImageDraw.Draw(only).ellipse((ox + x - rx, oy + y - ry, ox + x + rx, oy + y + ry), fill=255)
         leaf = ImageChops.multiply(leaf, only)
@@ -450,15 +457,20 @@ STOI_X = (b[0] + b[2]) // 2
 for name, A in ANIMS.items():
     cache, fr = {}, []
     ka, kb = (1, 1) if A.get('scaled') else (SCALE.get(A.get(q), 1) for q in 'ab')
+    last = max(q for q in A['seq'] if isinstance(q, int))
     if A['seq'][0] > A['seq'][-1]:
         ka, kb = kb, ka
-    for i in A['seq']:
-        if i not in cache:
-            k = A.get('k', {}).get(i, ka + (kb - ka) * i / max(A['seq']))
-            cache[i] = convert(ART / A['src'] / f'{i}.png', A.get('dx', 0),
-                               A.get('dy', {}).get(i, 0), A.get('mouth', False), LEAF.get(name, {}).get(i), wall=A.get('wall'), k=k,
+    for q in A['seq']:
+        i, sy = q if isinstance(q, tuple) else (q, 1)
+        if q not in cache:
+            k = A.get('k', {}).get(i, ka + (kb - ka) * i / last)
+            cache[q] = convert(ART / A['src'] / f'{i}.png', A.get('dx', 0),
+                               A.get('dy', {}).get(i, 0), A.get('mouth', False), LEAF.get(name, {}).get(i), wall=A.get('wall'), k=k, sy=sy,
                                edit=(lambda im, i=i: A['edit'](im, i)) if A.get('edit') else None)
-        fr.append(cache[i])
+            if sy != 1:  # zaokrąglenie nie może opuścić klatki pod podłogę
+                low = max(0, cache[q].getbbox()[3] - FLOOR)
+                cache[q] = ImageChops.offset(cache[q], 0, -low)
+        fr.append(cache[q])
     pos = {}
     if A.get('wall'):  # przy krawędzi ekranu: pasek kończy się równo na ścianie
         ref = rest('zagladanie')[0]

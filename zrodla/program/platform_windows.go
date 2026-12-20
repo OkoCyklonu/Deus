@@ -157,3 +157,31 @@ func otherAppFullscreen() bool {
 	m := mi.Monitor
 	return r.Left <= m.Left && r.Top <= m.Top && r.Right >= m.Right && r.Bottom >= m.Bottom
 }
+
+// Clicks always land in the whole window here, so it grows only when the menu opens.
+func canSetInputArea() bool       { return false }
+func setInputArea(x, y, w, h int) {}
+
+var (
+	procGetAsyncKeyState = user32.NewProc("GetAsyncKeyState")
+	buttonHeld           [3]bool
+)
+
+func watchClicks(on bool) {
+	if on {
+		clickedAnywhere() // forget the clicks from before
+	}
+}
+
+// clickedAnywhere: was a mouse button pressed since the last call, in any program?
+func clickedAnywhere() bool {
+	hit := false
+	for i, button := range []uintptr{1, 2, 4} { // left, right, middle
+		state, _, _ := procGetAsyncKeyState.Call(button)
+		held := state&0x8000 != 0
+		// pressed in the meantime, or held now and not before
+		hit = hit || state&1 != 0 || (held && !buttonHeld[i])
+		buttonHeld[i] = held
+	}
+	return hit
+}

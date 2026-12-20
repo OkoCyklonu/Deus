@@ -26,7 +26,12 @@ type Menu struct {
 	bottom *ebiten.Image
 	leaf   *ebiten.Image
 	t      float64 // for the smoke
+	ticks  int     // since it was opened
 	hover  int
+	planks [2]*plank
+	lit    [plankN]float64 // how bright the runes on the planks are
+	warm   [plankN]float64 // the part of it that comes from pointing at "Poczytaj"
+	readT  float64         // how long it has been pointed at
 	white  *ebiten.Image
 }
 
@@ -60,6 +65,7 @@ func NewMenu(p *Pet) *Menu {
 	m.labels["start_on"] = loadImage("lbl_start.png")
 	m.labels["start_off"] = m.labels["start_on"]
 	m.labels["tytul"] = loadImage("lbl_tytul.png")
+	m.planks = newPlanks()
 	m.white = ebiten.NewImage(1, 1)
 	m.white.Fill(color.White)
 	return m
@@ -101,7 +107,15 @@ func (m *Menu) Open() {
 	}
 	m.items = append(m.items, menuItem{label: "zamknij", action: func() { p.quit = true }})
 	m.open = true
+	m.ticks = 0
+	m.resetRunes()
+	watchClicks(true)
 	m.hover = -1
+}
+
+func (m *Menu) close() {
+	m.open = false
+	watchClicks(false)
 }
 
 func (p *Pet) setScale(s int) {
@@ -118,9 +132,16 @@ func (p *Pet) setScale(s int) {
 	saveConfig(p.cfg)
 }
 
-func (m *Menu) frameH() int {
+const menuMost = 11 // the most items Open can put in the menu
+
+func (m *Menu) frameH() int { return m.frameFor(len(m.items)) }
+
+// maxH is the height of the fullest menu with the smoke.
+func (m *Menu) maxH() int { return m.frameFor(menuMost) + menuSmokeH }
+
+func (m *Menu) frameFor(items int) int {
 	least := (m.top.Bounds().Dy() + m.bottom.Bounds().Dy()) * menuPx
-	h := menuHeadH + len(m.items)*menuItemH + menuFootH
+	h := menuHeadH + items*menuItemH + menuFootH
 	return max(least, (h+menuPx-1)/menuPx*menuPx)
 }
 
@@ -132,36 +153,49 @@ func (m *Menu) size() (int, int) {
 // frame rectangle inside the actual window (DIP)
 func (m *Menu) rect() (x, y, w, h float64) {
 	mw, _ := m.size()
-	ox, _ := m.p.canvasOrigin() // centred on the cat, as far as the window allows
+	ox, oy := m.p.canvasOrigin() // centred on the cat, as far as the window allows
 	x = math.Floor(ox + (m.p.baseW()-float64(mw))/2)
 	x = math.Max(0, math.Min(float64(m.p.winW-mw), x))
-	return x, 4 + menuSmokeH, float64(mw), float64(m.frameH())
+	y = 4 + menuSmokeH
+	if m.p.tall { // right above the cat's head, or as high as there is room
+		y = math.Max(y, math.Floor(oy+m.p.baseH()-menuAbove*m.p.scale())-4-float64(m.frameH()))
+	}
+	return x, y, float64(mw), float64(m.frameH())
 }
 
 func (m *Menu) handle(mx, my float64) {
 	x, y, w, h := m.rect()
 	m.hover = -1
 	m.t += dt
+	// a click in another program or on the desktop; the one that opened the menu may come late
+	m.ticks++
+	if clicked := clickedAnywhere(); clicked && m.ticks > 5 && !(mx >= x && mx < x+w && my >= y && my < y+h) {
+		m.close()
+		return
+	}
 	if mx >= x+menuInL && mx < x+w-menuInR && my >= y+menuHeadH && my < y+h-menuFootH {
 		m.hover = int((my - y - menuHeadH) / menuItemH)
 		if m.hover >= len(m.items) {
 			m.hover = -1
 		}
 	}
+	m.lightRunes()
 	if inpututil.IsKeyJustPressed(ebiten.KeyEscape) {
-		m.open = false
+		m.close()
 		return
 	}
 	if inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft) || inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonRight) {
 		if m.hover >= 0 && inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft) {
 			it := m.items[m.hover]
-			m.open = it.keep
+			if !it.keep {
+				m.close()
+			}
 			it.action()
 			return
 		}
 		inside := mx >= x && mx < x+w && my >= y && my < y+h
 		if !inside {
-			m.open = false
+			m.close()
 		}
 	}
 }
@@ -224,13 +258,15 @@ func (m *Menu) Draw(dst *ebiten.Image) {
 	m.img(dst, t, x+math.Floor((w-float64(t.Bounds().Dx()))/2), y+33, 1, 1, 1)
 	m.fill(dst, x+w/2-40, y+menuHeadH-8, 80, 2, colLine)
 
+	if i := m.hover; i >= 0 {
+		iy := y + menuHeadH + float64(i*menuItemH)
+		m.fill(dst, x+menuInL+2, iy, w-menuInL-menuInR-4, menuItemH, colEdge)
+		m.fill(dst, x+menuInL, iy+2, w-menuInL-menuInR, menuItemH-4, colEdge)
+		m.fill(dst, x+menuInL+2, iy+2, w-menuInL-menuInR-4, menuItemH-4, colHover)
+	}
+	m.drawPlanks(dst, x, y)
 	for i, it := range m.items {
 		iy := y + menuHeadH + float64(i*menuItemH)
-		if i == m.hover {
-			m.fill(dst, x+menuInL+2, iy, w-menuInL-menuInR-4, menuItemH, colEdge)
-			m.fill(dst, x+menuInL, iy+2, w-menuInL-menuInR, menuItemH-4, colEdge)
-			m.fill(dst, x+menuInL+2, iy+2, w-menuInL-menuInR-4, menuItemH-4, colHover)
-		}
 		ic := m.icons[it.label]
 		m.img(dst, ic, x+menuInL+6, iy+math.Floor((menuItemH/menuPx-float64(ic.Bounds().Dy()))/2)*menuPx, menuPx, menuPx, 1)
 		l := m.labels[it.label]

@@ -23,7 +23,8 @@ Folder projektu u Julki: `C:\Users\julka\Desktop\APP\Deus` (Windows). Julka nie 
 3. ✅ Kichanie, trzepnięcie uchem, skok i motyl są gotowe (podgląd: `pixel-art/v8_nowe_zabawy.gif`).
 4. ⏸️ **Cząsteczki z ogona: Julka się zastanawia, NIE wstawiać do programu bez jej decyzji.** Są tylko podglądy w `pixel-art/probki/`, robi je `zrodla/grafika/probka_czasteczek.py <plik.gif> [kreski|plomien]`. Aktualna wersja to `plomien_ogona.gif`: pionowe kreseczki 1 px z obu stron ogona zbiegają się w czubek nad końcówką, zawsze za głową, łapkami i tułowiem (`is_body`). Wcześniejsze próby: `dym_z_ogona.gif`, `czasteczki_ogona.gif` (kłębki), `kreseczki_ogona.gif`. Claude poleca ilość „dużo”. Przy wstawianiu trzeba zaznaczyć ogon we wszystkich animacjach (teraz tylko `siedzi` i `idzie`).
 5. ✅ **Aureola z run przy czytaniu jest w programie** (`aureola.go`). Ustalenia Julki z 20.12.2026: szeroki pierścień; tył chowa się za uszami (przy czubkach uszu ok. 1/3 runy), przód przechodzi normalnie przed uszami i czołem; przechył równoległy do linii głowy (-5°). Runy zapalają się po otwarciu książki i gasną przed jej odłożeniem, także po kliknięciu (`do` czeka `haloOut`). Podglądy robi `zrodla/grafika/probka_aureoli.py <folder>`; te same liczby są w obu plikach.
-6. Przed wręczeniem: test na Debianie/Omarchy (reguły Hyprlanda w `pendrive/Deus/Hyprland/` są niesprawdzone; składnia zależy od wersji Hyprlanda).
+6. ✅ **Deseczki z runami na ramce menu są w programie** (`deseczki.go`, zaakceptowane przez Julkę 20.12.2026). Runy zapalają się po kolei po otwarciu menu i gasną, świecą też po najechaniu na „Poczytaj”; przy zamykaniu bez efektu, żeby go nie opóźniać. Deski rysuje `zrodla/grafika/deseczki.py`, podgląd świecenia `probka_swiecenia.py` (`pixel-art/probki/deseczki_swiecenie.gif`); czasy i runy są w obu miejscach te same.
+7. Przed wręczeniem: test na Debianie/Omarchy (reguły Hyprlanda w `pendrive/Deus/Hyprland/` są niesprawdzone; składnia zależy od wersji Hyprlanda).
 
 ## Jak to jest zbudowane
 
@@ -35,8 +36,11 @@ Folder projektu u Julki: `C:\Users\julka\Desktop\APP\Deus` (Windows). Julka nie 
 | `pet.go` | maszyna stanów i zachowania, rysowanie, przeciąganie, cząsteczki („z”, serduszko) |
 | `motyl.go` | losowy kolor skrzydeł przy każdym motylu (`newMoth`): odcień inny niż poprzednio, nigdy czarny, tułów bez zmian. Przykłady: `pixel-art/probki/kolory_motyla.png` |
 | `aureola.go` | pierścień run nad czytającym kotkiem, rysowany w dwóch warstwach (za i przed kotkiem) |
+| `deseczki.go` | deseczki z runami na ramce menu i ich świecenie |
 | `menu.go` | menu pod prawym klikiem: ramka z PixelLab (`menu_gora/srodek/dol.png`, środek powtarzany), ikonki `ico_*.png`, napisy `lbl_*.png`, animowany dym. Grafiki robi `zrodla/grafika/menu_i_ikony.py`, także `ikona_windows_amd64.syso` (ikona w `Deus.exe`, `go build` dołącza ją sam). W `anims.json`: `fly` = tor motyla, `puff` = skąd leci obłoczek, `move` = przesunięcie w trakcie skoku |
 | `assets.go` | wczytywanie animacji z `assets/` (wbudowane w plik exe przez `embed`) |
+| `input_linux.go` | która część okna przyjmuje kliknięcia (Linux) |
+| `clicks_linux.go` | kliknięcia na całym ekranie, gdy menu jest otwarte (XInput2); klik poza menu je zamyka. Na Windowsie to samo robi `GetAsyncKeyState` w `platform_windows.go` |
 | `config.go` | `config.json` (skala, wysokość „podłogi”, pozycja x) |
 | `platform_windows.go` | obszar roboczy (bez paska zadań), autostart (rejestr + kopia do %LOCALAPPDATA%\Deus), wykrywanie pełnego ekranu innej aplikacji |
 | `platform_linux.go` | `_NET_WORKAREA` przez purego/libX11, autostart (`~/.config/autostart/deus.desktop` + kopia do `~/.local/share/deus/deus`) |
@@ -83,6 +87,8 @@ Plan próbny PixelLab: 19.12.2026 zostało 6 z 40 generacji; bez dźwięków i m
 - **Tempo** (`pace` w `config.json`, tabela `paces` w `pet.go`): mnoży czas odpoczynku (`rest`) i szansę na żywe zajęcia (`active`); długość samych animacji się nie zmienia. Poziom 3 to „pokaz”: wszystkie zajęcia po kolei z potasowanej listy (`nextShown`), między nimi 1,5–3 s siedzenia.
 - **Sen: kotek celowo lekko lewituje** (decyzja z 20.12.2026), bo poza leży trochę wyżej niż linia chodu. Robi to kod (`case "sleep"` w `pet.go`), leżenie (`lie`) i paski bez zmian.
 - **Zmiana animacji nie może przesuwać okna.** System przesuwa okno od razu, a nowy obrazek pojawia się klatkę później, więc kotek „skakał” na boki (do 20 px). `shiftArt` przesuwa teraz płótno wewnątrz okna (`slack`), okno ma po `MX` = 28 px sztuki zapasu z każdej strony, a `follow()` wyrównuje je podczas ruchu kotka.
+- **Otwarcie menu też nie może zmieniać okna** (20.12.2026). Nowy rozmiar i położenie okna widać 1–4 klatki przed nowym obrazkiem, więc menu i kotek „skakały” w dół i w górę. Na Linuxie okno ma teraz zawsze miejsce na menu (`tall`, `windowSize` w `pet.go`), a kliknięcia nad kotkiem przechodzą do programów pod spodem (`input_linux.go`, rozszerzenie X11 SHAPE). Przy „Większy/Mniejszy” rozmiar musi się zmienić, więc kotek znika na ok. 0,15 s (`blank`). Bez kompozytora i na **Windowsie działa po staremu** (okno rośnie przy otwarciu menu); jeśli Julka zobaczy tam skok, trzeba to zrobić osobno. Na Hyprlandzie niesprawdzone. `menuMost` w `menu.go` to największa liczba pozycji w menu: zwiększyć przy dodawaniu nowych.
+- **Kładzenie i zasypianie** (`kladzie`, `zasypia`): klatki pośrednie `(klatka, sy)` w `zbuduj_paski.py` to ta sama poza lekko przygnieciona w pionie. Skrajne klatki pasków trzymać krótko (60 ms), bo te same pozy widać też przed paskiem i po nim, co wyglądało jak zacięcie.
 - Pliki na pendrivie (FAT32) tracą na Linuxie prawo wykonywania, dlatego jest `uruchom.sh` (uruchamiany przez `sh`), który kopiuje kotka do `~/.local/share/deus` i robi `chmod +x`.
 - GPT dodaje do grafik szachownicę „przezroczystości”. Trzeba prosić o jednolite białe tło.
 

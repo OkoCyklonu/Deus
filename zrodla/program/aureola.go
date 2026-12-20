@@ -133,7 +133,7 @@ func finish(sign *image.NRGBA, pulse float64, cat func(x, y int) bool) *image.RG
 	for i := range alpha {
 		alpha[i] = float64(sign.Pix[i*4+3])
 	}
-	close, wide := blur(alpha, 1.1), blur(alpha, 3)
+	close, wide := blur(alpha, haloW, haloH, 1.1), blur(alpha, haloW, haloH, 3)
 	out := image.NewRGBA(sign.Rect)
 	for y := range haloH {
 		for x := range haloW {
@@ -168,8 +168,8 @@ func nextToRune(alpha []float64, x, y int) bool {
 	return false
 }
 
-// blur is a Gaussian blur of one halo layer.
-func blur(src []float64, sigma float64) []float64 {
+// blur is a Gaussian blur of a w x h layer.
+func blur(src []float64, w, h int, sigma float64) []float64 {
 	n := int(math.Ceil(sigma * 3))
 	k := make([]float64, 2*n+1)
 	sum := 0.0
@@ -180,15 +180,15 @@ func blur(src []float64, sigma float64) []float64 {
 	}
 	pass := func(src []float64, dx, dy int) []float64 {
 		out := make([]float64, len(src))
-		for y := range haloH {
-			for x := range haloW {
-				v := src[y*haloW+x]
+		for y := range h {
+			for x := range w {
+				v := src[y*w+x]
 				if v == 0 {
 					continue
 				}
-				for i, w := range k {
-					if u, t := x+dx*(i-n), y+dy*(i-n); u >= 0 && u < haloW && t >= 0 && t < haloH {
-						out[t*haloW+u] += v * w / sum
+				for i, q := range k {
+					if u, t := x+dx*(i-n), y+dy*(i-n); u >= 0 && u < w && t >= 0 && t < h {
+						out[t*w+u] += v * q / sum
 					}
 				}
 			}
