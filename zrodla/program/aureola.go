@@ -43,11 +43,20 @@ type halo struct {
 }
 
 // haloLit says how many of the runes shine, 0-1.
-func (p *Pet) haloLit() float64 {
+func (p *Pet) haloLit() float64 { return math.Min(p.haloParts()) }
+
+// haloParts: how many runes are already lit and how many have not gone out yet, 0-1.
+func (p *Pet) haloParts() (in, out float64) {
 	if p.state != "read" {
-		return 0
+		return 0, 0
 	}
-	return clamp01(math.Min(p.t/haloIn, (p.dur-p.t)/haloOut))
+	return clamp01(p.t / haloIn), clamp01((p.dur - p.t) / haloOut)
+}
+
+// runeOn is the brightness of rune i. The runes light up and go out in the same order,
+// the way the ring turns: the first one lit is the first one to disappear.
+func runeOn(i int, in, out float64) float64 {
+	return math.Min(clamp01((in*(haloN+4)-float64(i))/4), clamp01((out*(haloN+4)-float64(haloN-1-i))/4))
 }
 
 // updateHalo redraws the layers 10 times a second and whenever the cat changes its frame.
@@ -62,7 +71,8 @@ func (p *Pet) updateHalo() {
 	}
 	h.step, h.frame = step, p.frame
 	a := p.anims[p.anim]
-	back, front := drawHalo(h.t/haloTurn, (math.Sin(h.t*2)+1)/2, p.haloLit(), func(x, y int) bool {
+	in, out := p.haloParts()
+	back, front := drawHalo(h.t/haloTurn, (math.Sin(h.t*2)+1)/2, in, out, func(x, y int) bool {
 		return a.Opaque(p.variant, p.frame, x, y)
 	})
 	h.back.WritePixels(back.Pix)
@@ -87,14 +97,14 @@ var haloAngle = func() func(u float64) float64 {
 	}
 }()
 
-func drawHalo(turn, pulse, lit float64, cat func(x, y int) bool) (back, front *image.RGBA) {
+func drawHalo(turn, pulse, in, out float64, cat func(x, y int) bool) (back, front *image.RGBA) {
 	var sign [2]*image.NRGBA
 	for i := range sign {
 		sign[i] = image.NewNRGBA(image.Rect(0, 0, haloW, haloH))
 	}
 	sinT, cosT := math.Sincos(haloTilt)
 	for i := range haloN {
-		on := clamp01((lit*(haloN+4) - float64(i)) / 4)
+		on := runeOn(i, in, out)
 		if on == 0 {
 			continue
 		}

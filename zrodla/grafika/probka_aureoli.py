@@ -53,12 +53,12 @@ def even(r):
 ANGLE = {k: even(v['r']) for k, v in KINDS.items()}
 
 
-def halo(kind, turn, pulse, lit=1.0):
-    """Dwie warstwy run: (tylna połowa, przednia połowa). turn: obrót 0-1, lit: ile run już świeci."""
+def halo(kind, turn, pulse, lit=1.0, left=1.0):
+    """Dwie warstwy run: (tylna połowa, przednia połowa). turn: obrót 0-1, lit: ile run już się zapaliło, left: ile jeszcze nie zgasło (znikają w tej samej kolejności)."""
     k, out = KINDS[kind], []
     layers = [Image.new('RGBA', (W, H)) for _ in range(2)]
     for i in range(N):
-        on = max(0, min(1, (lit * (N + 4) - i) / 4))
+        on = max(0, min(1, (lit * (N + 4) - i) / 4, (left * (N + 4) - (N - 1 - i)) / 4))
         if not on:
             continue
         t = ANGLE[kind](i / N + turn)
@@ -88,13 +88,13 @@ def halo(kind, turn, pulse, lit=1.0):
     return out
 
 
-def scene(cat, bg, kind=None, turn=0, pulse=0, lit=1.0):
+def scene(cat, bg, kind=None, turn=0, pulse=0, lit=1.0, left=1.0):
     c = Image.new('RGBA', (W, H), (*bg, 255))
     body = Image.new('RGBA', (W, H))
     body.paste(cat, at(cat))
     if not kind:
         return Image.alpha_composite(c, body)
-    back, front = halo(kind, turn, pulse, lit)
+    back, front = halo(kind, turn, pulse, lit, left)
     c.alpha_composite(back)
     c.alpha_composite(body)                        # tył pierścienia za głową, przód przed uszami i czołem
     a = front.getchannel('A').point(lambda v: 255 if v > 150 else 0).filter(ImageFilter.MaxFilter(3))
@@ -135,10 +135,10 @@ def versions(path):
 def story(path):
     kind, out, du, t = '2  jeszcze szersza', [], [], 0
 
-    def put(cat, ms, lit):
+    def put(cat, ms, lit, left=1.0):
         nonlocal t
         p = (math.sin(t * 2) + 1) / 2
-        s = [scene(cat, bg, kind if lit > 0 else None, t / 25.6, p, lit).convert('RGB') for bg in (LIGHT_BG, DARK_BG)]
+        s = [scene(cat, bg, kind if lit > 0 else None, t / 25.6, p, lit, left).convert('RGB') for bg in (LIGHT_BG, DARK_BG)]
         im = Image.new('RGB', (W * Z * 2, H * Z))
         for i, q in enumerate(s):
             im.paste(q.resize((W * Z, H * Z), 0), (W * Z * i, 0))
@@ -150,7 +150,7 @@ def story(path):
         for i, f in enumerate(frames(n)):
             put(f, M[n].get('ms', [120] * 99)[i], 0)
     for i in range(80):
-        put(CZYTA[i // 2 % 8], 100, min(1, (i + 1) / 18, (80 - i) / 14))
+        put(CZYTA[i // 2 % 8], 100, min(1, (i + 1) / 18), min(1, (80 - i) / 14))
     for i, f in enumerate(frames('odklada')):
         put(f, M['odklada']['ms'][i], 0)
     save(path, out, du)

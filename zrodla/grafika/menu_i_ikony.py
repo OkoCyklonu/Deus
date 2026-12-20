@@ -61,7 +61,7 @@ ICONS = {
     'spac': ['..ccc...', '.cct....', 'cct.....', 'cct.....', 'cct....c', '.cctttc.', '..cccc..'],
     'obudz': ['c..c..c.', '.c...c..', '..ccc...', 'c.ccc.c.', '..ccc...', '.c...c..', 'c..c..c.'],
     'czytaj': ['GGG.GGG.', 'GccGccG.', 'GttGttG.', 'GccGccG.', 'GttGttG.', 'GGGGGGG.', '...G....'],
-    'przeciagnij': ['.c.cc.c.', 'cc.cc.cc', 'c......c', '..cccc..', '.cccccc.', '.cccccc.', '..c..c..'],
+    'przeciagnij': ['..cc.cc..', '..cc.cc..', 'cc.....cc', 'cc.ccc.cc', '..ccccc..', '.ccccccc.', '.ccccccc.', '..cc.cc..'],
     'pobaw': ['cc...cc.', 'cHc.cHc.', 'cHcdcHc.', '.ccdcc..', '..tdt...', '.tHdHt..', '.tt.tt..'],
     'wiekszy': ['...cc...', '...cc...', '...cc...', 'cccccccc', 'cccccccc', '...cc...', '...cc...', '...cc...'],
     'mniejszy': ['cccccccc', 'cccccccc'],
