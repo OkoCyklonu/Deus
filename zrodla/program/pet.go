@@ -43,6 +43,8 @@ type Pet struct {
 	smoke []*ebiten.Image // a puff growing and falling apart
 	puff  []*ebiten.Image // one round ball of the sneeze cloud
 	moth  []*ebiten.Image // butterfly: wings open, half, closed
+	hue   float64         // colour of its wings, 0-360, see newMoth
+	halo  halo            // runes around the head while reading
 	menu  *Menu
 	cfg   Config
 
@@ -97,7 +99,6 @@ func NewPet() *Pet {
 		heart:   loadImage("heart.png"),
 		smoke:   loadStrip("dym.png", 6),
 		puff:    loadStrip("klebek.png", 7),
-		moth:    loadStrip("motylek.png", 3),
 		cfg:     loadConfig(),
 		variant: 'a',
 	}
@@ -382,6 +383,10 @@ func (p *Pet) do(states ...string) {
 		p.dur = math.Min(p.dur, p.t+sleepLift)
 		return
 	}
+	if p.haloLit() > 0 {
+		p.dur = math.Min(p.dur, p.t+haloOut) // the runes go out before the book is closed
+		return
+	}
 	p.next()
 }
 
@@ -419,6 +424,7 @@ func (p *Pet) setState(s string) {
 	case "read":
 		p.setAnim("czyta")
 		p.dur = p.rest(14, 28)
+		p.halo.step = -1
 	case "back":
 		p.setAnim("tylem")
 		p.dur = p.rest(6, 12)
@@ -443,6 +449,7 @@ func (p *Pet) setState(s string) {
 	case "ear":
 		p.setAnim("ucho")
 	case "butterfly":
+		p.newMoth()
 		p.setAnim("motyl")
 	case "pounce":
 		p.setAnim("skacze")
@@ -747,6 +754,7 @@ func (p *Pet) idle() {
 
 func (p *Pet) animate() {
 	p.frameT += dt
+	p.halo.t += dt
 	if cur := p.anims[p.anim]; p.frameT >= cur.Hold(p.frame) {
 		p.frameT -= cur.Hold(p.frame)
 		p.frame++
@@ -1080,7 +1088,17 @@ func (p *Pet) Draw(screen *ebiten.Image) {
 		r := screenRect(ox, oy, CW*px, CH*px)
 		canvas = screen.SubImage(r).(*ebiten.Image)
 	}
-	canvas.DrawImage(img, op)
+	if p.haloLit() > 0 {
+		p.updateHalo()
+		ho := &ebiten.DrawImageOptions{}
+		ho.GeoM.Translate(0, -haloUp)
+		ho.GeoM.Concat(op.GeoM)
+		canvas.DrawImage(p.halo.back, ho)
+		canvas.DrawImage(img, op)
+		canvas.DrawImage(p.halo.front, ho)
+	} else {
+		canvas.DrawImage(img, op)
+	}
 
 	for _, q := range p.parts {
 		if q.life < 0 {

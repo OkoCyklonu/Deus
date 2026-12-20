@@ -22,7 +22,8 @@ Folder projektu u Julki: `C:\Users\julka\Desktop\APP\Deus` (Windows). Julka nie 
 2. Zebrać od Julki uwagi z testów (tempo, częstotliwość zachowań, ruch ogona) i poprawić w kodzie.
 3. ✅ Kichanie, trzepnięcie uchem, skok i motyl są gotowe (podgląd: `pixel-art/v8_nowe_zabawy.gif`).
 4. ⏸️ **Cząsteczki z ogona: Julka się zastanawia, NIE wstawiać do programu bez jej decyzji.** Są tylko podglądy w `pixel-art/probki/`, robi je `zrodla/grafika/probka_czasteczek.py <plik.gif> [kreski|plomien]`. Aktualna wersja to `plomien_ogona.gif`: pionowe kreseczki 1 px z obu stron ogona zbiegają się w czubek nad końcówką, zawsze za głową, łapkami i tułowiem (`is_body`). Wcześniejsze próby: `dym_z_ogona.gif`, `czasteczki_ogona.gif` (kłębki), `kreseczki_ogona.gif`. Claude poleca ilość „dużo”. Przy wstawianiu trzeba zaznaczyć ogon we wszystkich animacjach (teraz tylko `siedzi` i `idzie`).
-5. Przed wręczeniem: test na Debianie/Omarchy (reguły Hyprlanda w `pendrive/Deus/Hyprland/` są niesprawdzone; składnia zależy od wersji Hyprlanda).
+5. ✅ **Aureola z run przy czytaniu jest w programie** (`aureola.go`). Ustalenia Julki z 20.12.2026: szeroki pierścień; tył chowa się za uszami (przy czubkach uszu ok. 1/3 runy), przód przechodzi normalnie przed uszami i czołem; przechył równoległy do linii głowy (-5°). Runy zapalają się po otwarciu książki i gasną przed jej odłożeniem, także po kliknięciu (`do` czeka `haloOut`). Podglądy robi `zrodla/grafika/probka_aureoli.py <folder>`; te same liczby są w obu plikach.
+6. Przed wręczeniem: test na Debianie/Omarchy (reguły Hyprlanda w `pendrive/Deus/Hyprland/` są niesprawdzone; składnia zależy od wersji Hyprlanda).
 
 ## Jak to jest zbudowane
 
@@ -32,6 +33,8 @@ Folder projektu u Julki: `C:\Users\julka\Desktop\APP\Deus` (Windows). Julka nie 
 |---|---|
 | `main.go` | start, jedna kopia naraz (port 127.0.0.1:47391), opcje okna (przezroczyste, bez ramki, zawsze na wierzchu, bez paska zadań, klasa X11 „Deus”) |
 | `pet.go` | maszyna stanów i zachowania, rysowanie, przeciąganie, cząsteczki („z”, serduszko) |
+| `motyl.go` | losowy kolor skrzydeł przy każdym motylu (`newMoth`): odcień inny niż poprzednio, nigdy czarny, tułów bez zmian. Przykłady: `pixel-art/probki/kolory_motyla.png` |
+| `aureola.go` | pierścień run nad czytającym kotkiem, rysowany w dwóch warstwach (za i przed kotkiem) |
 | `menu.go` | menu pod prawym klikiem: ramka z PixelLab (`menu_gora/srodek/dol.png`, środek powtarzany), ikonki `ico_*.png`, napisy `lbl_*.png`, animowany dym. Grafiki robi `zrodla/grafika/menu_i_ikony.py`, także `ikona_windows_amd64.syso` (ikona w `Deus.exe`, `go build` dołącza ją sam). W `anims.json`: `fly` = tor motyla, `puff` = skąd leci obłoczek, `move` = przesunięcie w trakcie skoku |
 | `assets.go` | wczytywanie animacji z `assets/` (wbudowane w plik exe przez `embed`) |
 | `config.go` | `config.json` (skala, wysokość „podłogi”, pozycja x) |

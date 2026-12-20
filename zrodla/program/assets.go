@@ -96,7 +96,11 @@ func loadImage(name string) *ebiten.Image {
 
 // loadStrip cuts a horizontal strip into n equal frames.
 func loadStrip(name string, n int) (out []*ebiten.Image) {
-	im := loadImage(name)
+	return cutStrip(loadPNG(name), n)
+}
+
+func cutStrip(src image.Image, n int) (out []*ebiten.Image) {
+	im := ebiten.NewImageFromImage(src)
 	w, h := im.Bounds().Dx()/n, im.Bounds().Dy()
 	for i := 0; i < n; i++ {
 		out = append(out, im.SubImage(image.Rect(i*w, 0, (i+1)*w, h)).(*ebiten.Image))

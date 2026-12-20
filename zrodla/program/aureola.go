@@ -1,0 +1,206 @@
+package main
+
+import (
+	"image"
+	"image/color"
+	"math"
+
+	"github.com/hajimehoshi/ebiten/v2"
+)
+
+// The halo of runes around the head of the reading cat. The far half of the ring is
+// drawn behind the cat, so it hides behind the ears; the near half goes over the ears
+// and the forehead. The same drawing in Python: zrodla/grafika/probka_aureoli.py.
+
+const (
+	haloW, haloH = 96, 54 // layer size (art px), its left edge is the left edge of the sprite
+	haloUp       = 16     // how far the layer reaches above the sprite
+
+	haloX, haloY   = 47, 11 // centre of the ring in the sprite
+	haloRX, haloRY = 36, 10
+	haloTilt       = -5 * math.Pi / 180 // the same as the line of the eyes and of the ear tips
+	haloTurn       = 25.6               // seconds per turn
+	haloN          = 24                 // runes in the ring
+
+	haloIn  = 1.8 // seconds in which the runes light up one by one...
+	haloOut = 1.2 // ...and go out before the book is put away
+)
+
+// made-up signs, 3x5
+var runes = []string{"#.##.###.#..#..", ".#.#.#.#..#.###", "#.##.#.#.#.##.#", "##.#.###.#..#.#", ".#.###.#.#.##.#", "#..##.#.##.##.."}
+
+var (
+	runeNear = color.NRGBA{190, 255, 178, 255}
+	runeFar  = color.NRGBA{74, 190, 106, 255}
+	runeGlow = color.NRGBA{40, 176, 96, 255}
+	runeRim  = color.NRGBA{22, 70, 44, 255} // keeps the runes readable on light fur
+)
+
+type halo struct {
+	back, front *ebiten.Image
+	t           float64 // own clock: the ring turns also while the menu is open
+	step, frame int     // what the layers show now
+}
+
+// haloLit says how many of the runes shine, 0-1.
+func (p *Pet) haloLit() float64 {
+	if p.state != "read" {
+		return 0
+	}
+	return clamp01(math.Min(p.t/haloIn, (p.dur-p.t)/haloOut))
+}
+
+// updateHalo redraws the layers 10 times a second and whenever the cat changes its frame.
+func (p *Pet) updateHalo() {
+	h := &p.halo
+	if h.back == nil {
+		h.back, h.front = ebiten.NewImage(haloW, haloH), ebiten.NewImage(haloW, haloH)
+	}
+	step := int(h.t * 10)
+	if step == h.step && p.frame == h.frame {
+		return
+	}
+	h.step, h.frame = step, p.frame
+	a := p.anims[p.anim]
+	back, front := drawHalo(h.t/haloTurn, (math.Sin(h.t*2)+1)/2, p.haloLit(), func(x, y int) bool {
+		return a.Opaque(p.variant, p.frame, x, y)
+	})
+	h.back.WritePixels(back.Pix)
+	h.front.WritePixels(front.Pix)
+}
+
+// haloAngle spreads the runes evenly along the ellipse, so they do not crowd at its sides.
+var haloAngle = func() func(u float64) float64 {
+	const n = 720
+	var d [n + 1]float64
+	for i := 1; i <= n; i++ {
+		a, b := 2*math.Pi*float64(i-1)/n, 2*math.Pi*float64(i)/n
+		d[i] = d[i-1] + math.Hypot(haloRX*(math.Cos(b)-math.Cos(a)), haloRY*(math.Sin(b)-math.Sin(a)))
+	}
+	return func(u float64) float64 {
+		u = (u - math.Floor(u)) * d[n]
+		i := 0
+		for d[i] < u {
+			i++
+		}
+		return 2 * math.Pi * float64(i) / n
+	}
+}()
+
+func drawHalo(turn, pulse, lit float64, cat func(x, y int) bool) (back, front *image.RGBA) {
+	var sign [2]*image.NRGBA
+	for i := range sign {
+		sign[i] = image.NewNRGBA(image.Rect(0, 0, haloW, haloH))
+	}
+	sinT, cosT := math.Sincos(haloTilt)
+	for i := range haloN {
+		on := clamp01((lit*(haloN+4) - float64(i)) / 4)
+		if on == 0 {
+			continue
+		}
+		s, c := math.Sincos(haloAngle(float64(i)/haloN + turn))
+		x := haloX + haloRX*c*cosT - haloRY*s*sinT
+		y := haloUp + haloY + haloRX*c*sinT + haloRY*s*cosT
+		near := (s + 1) / 2
+		col := mix(runeFar, runeNear, near)
+		col.A = uint8(255 * on * (0.62 + 0.38*near) * (0.86 + 0.14*pulse))
+		// at the sides of the ring the runes are seen edge-on
+		cols := []int{1}
+		if s := math.Abs(s); s > 0.5 {
+			cols = []int{0, 1, 2}
+		} else if s > 0.2 {
+			cols = []int{0, 2}
+		}
+		layer := sign[0]
+		if s >= 0 {
+			layer = sign[1]
+		}
+		x0, y0 := int(math.Round(x-float64(len(cols))/2)), int(math.Round(y-2.5))
+		for r := range 5 {
+			for k, q := range cols {
+				if len(cols) == 1 || runes[i%len(runes)][r*3+q] == '#' {
+					layer.SetNRGBA(x0+k, y0+r, col)
+				}
+			}
+		}
+	}
+	return finish(sign[0], pulse, nil), finish(sign[1], pulse, cat)
+}
+
+// finish puts the glow under the runes and, where they pass over the cat, a dark rim.
+func finish(sign *image.NRGBA, pulse float64, cat func(x, y int) bool) *image.RGBA {
+	alpha := make([]float64, haloW*haloH)
+	for i := range alpha {
+		alpha[i] = float64(sign.Pix[i*4+3])
+	}
+	close, wide := blur(alpha, 1.1), blur(alpha, 3)
+	out := image.NewRGBA(sign.Rect)
+	for y := range haloH {
+		for x := range haloW {
+			i := y*haloW + x
+			var px [4]float64 // premultiplied, 0-255
+			over := func(c color.NRGBA, a float64) {
+				for k, v := range [4]uint8{c.R, c.G, c.B, 255} {
+					px[k] = px[k]*(1-a) + float64(v)*a
+				}
+			}
+			if cat != nil && cat(x, y-haloUp) && nextToRune(alpha, x, y) {
+				over(runeRim, 0.59)
+			}
+			over(runeGlow, math.Min(170, (0.75*close[i]+0.9*wide[i])*(0.65+0.35*pulse))/255)
+			over(sign.NRGBAAt(x, y), alpha[i]/255)
+			for k, v := range px {
+				out.Pix[i*4+k] = uint8(v)
+			}
+		}
+	}
+	return out
+}
+
+func nextToRune(alpha []float64, x, y int) bool {
+	for v := max(0, y-1); v <= min(haloH-1, y+1); v++ {
+		for u := max(0, x-1); u <= min(haloW-1, x+1); u++ {
+			if alpha[v*haloW+u] > 150 {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// blur is a Gaussian blur of one halo layer.
+func blur(src []float64, sigma float64) []float64 {
+	n := int(math.Ceil(sigma * 3))
+	k := make([]float64, 2*n+1)
+	sum := 0.0
+	for i := range k {
+		d := float64(i - n)
+		k[i] = math.Exp(-d * d / (2 * sigma * sigma))
+		sum += k[i]
+	}
+	pass := func(src []float64, dx, dy int) []float64 {
+		out := make([]float64, len(src))
+		for y := range haloH {
+			for x := range haloW {
+				v := src[y*haloW+x]
+				if v == 0 {
+					continue
+				}
+				for i, w := range k {
+					if u, t := x+dx*(i-n), y+dy*(i-n); u >= 0 && u < haloW && t >= 0 && t < haloH {
+						out[t*haloW+u] += v * w / sum
+					}
+				}
+			}
+		}
+		return out
+	}
+	return pass(pass(src, 1, 0), 0, 1)
+}
+
+func mix(a, b color.NRGBA, k float64) color.NRGBA {
+	f := func(a, b uint8) uint8 { return uint8(math.Round(float64(a) + (float64(b)-float64(a))*k)) }
+	return color.NRGBA{f(a.R, b.R), f(a.G, b.G), f(a.B, b.B), 255}
+}
+
+func clamp01(v float64) float64 { return math.Max(0, math.Min(1, v)) }
