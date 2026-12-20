@@ -45,8 +45,19 @@ type Pet struct {
 	moth  []*ebiten.Image // butterfly: wings open, half, closed
 	hue   float64         // colour of its wings, 0-360, see newMoth
 	halo  halo            // runes around the head while reading
-	menu  *Menu
-	cfg   Config
+
+	bookImg  []*ebiten.Image // the butterfly from the book, see motyl.go
+	bookMoth bool            // it comes out during this reading
+	bookT    float64         // since it left the book, 0 = not yet
+
+	leaf    leaf // see lisc.go
+	leafImg []*ebiten.Image
+	spark   [][]*ebiten.Image
+
+	gift gift // see prezent.go
+
+	menu *Menu
+	cfg  Config
 
 	state    string
 	phase    int // sub-step for multi-part states (peek)
@@ -105,12 +116,19 @@ func NewPet() *Pet {
 		heart:   loadImage("heart.png"),
 		smoke:   loadStrip("dym.png", 6),
 		puff:    loadStrip("klebek.png", 7),
+		bookImg: loadStrip("motylek_lisc.png", 3),
+		leafImg: loadStrip("lisc.png", 9),
+		spark:   loadSparks(),
 		cfg:     loadConfig(),
 		variant: 'a',
 	}
 	p.menu = NewMenu(p)
 	p.tall = canSetInputArea()
+	p.gift.load()
 	p.setState("sit")
+	if p.giftDue() {
+		p.setState("present")
+	}
 	if st := os.Getenv("DEUS_STATE"); st != "" { // for testing
 		p.setState(st)
 	}
@@ -246,6 +264,9 @@ const (
 // windowSize in DIP
 func (p *Pet) windowSize() (w, h int) {
 	w, h = int(p.baseW())+2*p.margin(), int(p.baseH())
+	if p.state == "present" && !p.tall {
+		h += giftRoom * p.cfg.Scale
+	}
 	if !p.menu.open && !p.tall {
 		return
 	}
@@ -364,7 +385,7 @@ var (
 // posture in which the state ends
 func posture(state string) int {
 	switch state {
-	case "walk", "peek", "stretch", "pounce", "stop":
+	case "walk", "peek", "stretch", "pounce", "stop", "drop":
 		return standing
 	case "sleep":
 		return asleep
@@ -432,6 +453,10 @@ func (p *Pet) do(states ...string) {
 		at = posture(s)
 	}
 	p.queue = q
+	if p.state == "present" {
+		p.openGift() // the cat is in the box; the queue comes after the wishes
+		return
+	}
 	if transition(p.state) || (p.state == "walk" && p.frame != 0) {
 		return // Update finishes the transition or the stride first
 	}
@@ -464,6 +489,10 @@ func (p *Pet) next() {
 // setState switches at once, without transitions, and forgets the queue.
 func (p *Pet) setState(s string) {
 	p.queue = nil
+	if s == "drop" { // stands on in the last pose of "stop" and watches the leaf
+		p.state, p.t, p.dur = s, 0, 15
+		return
+	}
 	if old := p.anims[p.anim]; old != nil {
 		p.shiftArt(old.Out)
 	}
@@ -478,6 +507,8 @@ func (p *Pet) setState(s string) {
 		if p.show() {
 			p.dur = rnd(1.5, 3) // a breath between two numbers
 		}
+	case "present":
+		p.startGift()
 	case "lie":
 		p.setAnim("lezy")
 		p.dur = p.rest(12, 24)
@@ -485,6 +516,10 @@ func (p *Pet) setState(s string) {
 		p.setAnim("czyta")
 		p.dur = p.rest(14, 28)
 		p.halo.step = -1
+		p.bookT, p.bookMoth = 0, p.show() || rand.Float64() < bookMothChance
+		if p.bookMoth { // one loop of the animation (1.6 s) may pass before it starts
+			p.dur = math.Max(p.dur, bookMothFrom+1.6+bookMothTime+haloOut+0.5)
+		}
 	case "back":
 		p.setAnim("tylem")
 		p.dur = p.rest(6, 12)
@@ -654,6 +689,10 @@ func (p *Pet) pickTarget() {
 }
 
 func (p *Pet) pickNext() {
+	if p.giftDue() { // midnight has just passed
+		p.do("present")
+		return
+	}
 	if p.show() {
 		if p.state != "sit" {
 			p.do("sit")
@@ -781,6 +820,8 @@ func (p *Pet) Update() {
 			p.baseX = p.clampX(p.baseX)
 			if len(p.queue) > 0 {
 				p.next()
+			} else if p.leaf.on && p.leaf.held {
+				p.do("drop", "sit")
 			} else {
 				p.pickNext()
 			}
@@ -794,6 +835,15 @@ func (p *Pet) Update() {
 			p.offY = 0
 			p.next()
 		}
+	case "present":
+		p.updateGift()
+	case "drop":
+		if l := &p.leaf; !l.on && l.t > l.land+leafLie+leafAfter || p.t > p.dur {
+			p.next()
+		}
+		if !p.leaf.on {
+			p.leaf.t += dt
+		}
 	case "peek":
 		p.updatePeek(cur)
 	case "drag":
@@ -802,6 +852,8 @@ func (p *Pet) Update() {
 
 	p.animate()
 	p.moveParts()
+	p.updateLeaf()
+	p.updateBookMoth()
 }
 
 // idle keeps the cat breathing while the menu is open, without changing what it does.
@@ -810,6 +862,7 @@ func (p *Pet) idle() {
 		p.animate()
 	}
 	p.moveParts()
+	p.updateLeaf()
 }
 
 func (p *Pet) animate() {
@@ -907,6 +960,9 @@ func (p *Pet) updatePeek(cur *Anim) {
 			p.flip = false
 			p.offX = CW/2 + float64(p.anims["idzie"].W)/2 + 2
 			p.phase, p.t = 7, 0
+			if p.show() || rand.Float64() < leafChance {
+				p.takeLeaf()
+			}
 		}
 	case 7: // walk back in from the edge
 		p.offX -= walkArt * dt
@@ -975,6 +1031,10 @@ func (p *Pet) spawnSneeze(a *Anim) {
 // butterfly position and wing phase, ok = false when there is none
 func (p *Pet) butterfly() (x, y, alpha float64, img *ebiten.Image, ok bool) {
 	a := p.anims[p.anim]
+	if hx, hy, al, wing, out := p.bookMothAt(p.bookT); out {
+		x, y = p.spot([2]float64{hx, hy})
+		return x, y, al, p.bookImg[[]int{0, 1, 2, 1}[wing%4]], true
+	}
 	if p.state != "butterfly" || len(a.Fly) == 0 || p.animDone {
 		return
 	}
@@ -1009,6 +1069,9 @@ func (p *Pet) hitCat(dx, dy float64) bool {
 	ox, oy := p.canvasOrigin()
 	lx := (dx - ox) / p.scale()
 	ly := (dy - oy) / p.scale()
+	if p.inBox() {
+		return math.Abs(lx-CW/2) < 36 && ly > CH-60 && ly < CH
+	}
 	sx, sy, a := p.spriteRect()
 	ux := int(math.Floor(lx - sx))
 	uy := int(math.Floor(ly - sy))
@@ -1041,6 +1104,13 @@ func (p *Pet) handleInput() {
 			p.setState("sit")
 		}
 		p.menu.Open()
+		return
+	}
+
+	if p.state == "present" {
+		if inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft) && p.hitCat(mx, my) {
+			p.openGift()
+		}
 		return
 	}
 
@@ -1086,6 +1156,10 @@ func (p *Pet) handleInput() {
 }
 
 func (p *Pet) click() {
+	if p.state == "present" {
+		p.openGift()
+		return
+	}
 	for _, s := range append([]string{p.state}, p.queue...) {
 		if s == "wave" {
 			return // already on its way
@@ -1154,7 +1228,9 @@ func (p *Pet) Draw(screen *ebiten.Image) {
 		r := screenRect(ox, oy, CW*px, CH*px)
 		canvas = screen.SubImage(r).(*ebiten.Image)
 	}
-	if p.haloLit() > 0 {
+	if p.inBox() {
+		p.drawBox(canvas, ox, oy, px)
+	} else if p.haloLit() > 0 {
 		p.updateHalo()
 		ho := &ebiten.DrawImageOptions{}
 		ho.GeoM.Translate(0, -haloUp)
@@ -1165,6 +1241,7 @@ func (p *Pet) Draw(screen *ebiten.Image) {
 	} else {
 		canvas.DrawImage(img, op)
 	}
+	p.drawLeaf(canvas, ox, oy, px)
 
 	for _, q := range p.parts {
 		if q.life < 0 {
@@ -1187,6 +1264,10 @@ func (p *Pet) Draw(screen *ebiten.Image) {
 		}
 		o.ColorScale.ScaleAlpha(float32(alpha))
 		screen.DrawImage(img, o)
+	}
+
+	if p.state == "present" {
+		p.drawWishes(canvas, ox, oy, px)
 	}
 
 	if x, y, alpha, img, ok := p.butterfly(); ok {

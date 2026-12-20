@@ -42,6 +42,9 @@ Prezent zrobiony samodzielnie: dymny kot-duszek, który mieszka w rogu ekranu, s
 | Trzepie uchem | `ucho` | co jakiś czas |
 | Kicha obłoczkiem dymu | `kicha` + `klebek` | losowo, rzadko |
 | Bawi się z motylem | `motyl` + `motylek` | losowo i z menu („Pobaw się”) |
+| Motylek z książki | `czyta` + `motylek_lisc` | czasem przy czytaniu |
+| Przynosi liść | `idzie`, `staje` + `lisc` | czasem, gdy wraca zza krawędzi ekranu |
+| Prezent urodzinowy | `siedzi`, `macha` + `prezent`, `wieczko`, `napis` | 6 marca |
 | Czai się i skacze | `skacze` | losowo i z menu („Pobaw się”), gdy ma miejsce |
 | Macha łapką | `macha` | po kliknięciu (plus serduszko) |
 | Wychyla się zza rogu, rozgląda, chowa | `wychyla`, `zagladanie`, `chowa` | przy prawej krawędzi ekranu |
