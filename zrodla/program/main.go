@@ -32,11 +32,12 @@ func main() {
 	ebiten.SetWindowFloating(true)
 	ebiten.SetWindowResizingMode(ebiten.WindowResizingModeDisabled)
 	ebiten.SetTPS(TPS)
-	ebiten.SetScreenClearedEveryFrame(true)
+	ebiten.SetScreenClearedEveryFrame(false) // see obraz.go
 	p.place()
 
 	opts := &ebiten.RunGameOptions{
 		ScreenTransparent: true,
+		SingleThread:      singleThread,
 		SkipTaskbar:       true,
 		InitUnfocused:     true,
 		X11ClassName:      "Deus",

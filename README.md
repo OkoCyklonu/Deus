@@ -2,7 +2,7 @@
 
 Prezent zrobiony samodzielnie: dymny kot-duszek, który mieszka w rogu ekranu, siedzi, leży, czyta, śpi, chodzi, lewituje i zagląda zza krawędzi ekranu. Dostarczany na pendrivie.
 
-**Status (19.12.2026): program działa na Windowsie i Mincie; trwa poprawianie animacji.** Debian i Omarchy jeszcze nie testowane.
+**Status (20.12.2026): animacje gotowe, program zoptymalizowany na Linuksie.** Sprawdzony na Mincie. Najnowszą wersję na Windowsa trzeba jeszcze obejrzeć na prawdziwym Windowsie, a kotka uruchomić na prawdziwym Debianie i Omarchy.
 
 > Nowa rozmowa z Claude'em? Zacznij od **`KONTYNUACJA.md`** (pełny kontekst techniczny i następne kroki). Prompty do generowania grafik są w **`PROMPTY.md`**.
 
@@ -67,13 +67,13 @@ Wszystkie klatki pochodzą z PixelLab i mają żywy, dymny ogon. Pozy spoczynkow
 |---|---|---|
 | Windows 10/11 | `Windows/Deus.exe` | brak płatnego podpisu → może pojawić się ostrzeżenie SmartScreen |
 | Linux Mint / Debian | `sh Linux/uruchom.sh` | skrypt sam wybiera x86_64 albo ARM64 i kopiuje kotka do `~/.local/share/deus` |
-| Omarchy (Hyprland) | jak wyżej + reguła okna z `Hyprland/` | trzy wersje reguł: Lua (0.55+), 0.53–0.54, starsza (≤0.52); autostart przez `exec-once` |
+| Omarchy (Hyprland) | jak wyżej + reguła okna z `Hyprland/` | trzy wersje reguł: Lua (0.55+), 0.53–0.54, starsza (≤0.52); Omarchy 4 używa wersji Lua; autostart opisany w tych samych plikach |
 
-Na Linuxie program działa przez X11 (na Waylandzie przez XWayland), więc zachowuje się tak samo na GNOME, Cinnamonie i Hyprlandzie.
+Na Linuxie program działa przez X11 (na Waylandzie przez XWayland), więc zachowuje się tak samo na GNOME i Cinnamonie. Na Hyprlandzie kotek znika na ułamek sekundy przy otwieraniu i zamykaniu menu (powód w `KONTYNUACJA.md`).
 
 ## Technologia
 
-- **Go + Ebitengine 2.10**: jeden kod, kompilacja na Windows/Linux x86_64/Linux ARM64 bez instalowania czegokolwiek u odbiorcy (pliki są samodzielne, ok. 8–9 MB).
+- **Go + Ebitengine 2.10**: jeden kod, kompilacja na Windows/Linux x86_64/Linux ARM64 bez instalowania czegokolwiek u odbiorcy (pliki są samodzielne, ok. 10–11 MB).
 - Okno: bez ramki, przezroczyste, zawsze na wierzchu, ukryte z paska zadań.
 - Grafika jest wbudowana w program; ustawienia zapisuje w `config.json` (Windows: `%APPDATA%\Deus`, Linux: `~/.config/Deus`).
 - Zamiast planowanego Godota użyty został Go: Godota nie dało się pobrać w środowisku, w którym powstawał program, a Go daje mniejsze pliki i prostsze uruchamianie.
@@ -95,9 +95,12 @@ Program (`zrodla/program/`): `sh zbuduj.sh` pobiera zależności przez git, przy
 - **19.12:** wszystkie stare pozy zastąpione nowymi animacjami (bez resztek szachownicy), płynne przejścia do każdej pozy, prawdziwe wychylanie się zza rogu.
 - **19.12 (poprawki):** równa wielkość kotka we wszystkich pozach, otwarte oczy w locie, nowe odwracanie się tyłem i osobny ruch powrotu.
 - **19.12 (zabawy):** kichanie, trzepnięcie uchem, motyl, skok; nowe menu z listkami i dymem, nowa ikona (także w `Deus.exe`).
+- **20.12:** tempo w menu, aureola z run przy czytaniu, kolorowe motyle, deseczki z runami na ramce menu, menu zamykane kliknięciem obok, liść w pyszczku, motylek z książki, prezent na 6 marca.
+- **20.12 (optymalizacja):** na Mincie siedzący kotek zużywa ok. 4% jednego rdzenia zamiast 36% i 100 MB pamięci zamiast 137 MB.
+- **20.12 (poprawki):** menu nie skacze przy otwieraniu także na Windowsie (sprawdzone w Wine); zmiany dla Hyprlanda i instrukcja dla Omarchy 4.
 
 ## Do zrobienia przed wręczeniem
 
-1. Ładniejsze animacje z prawdziwych klatek (chód, przeciąganie, wstawanie, siadanie, sen, ziewanie i mycie gotowe; dodatkowe do wyboru).
-2. Test na Debianie (Mac mini) i Omarchy (reguły Hyprlanda).
+1. Windows: obejrzeć nową wersję i zmierzyć zużycie (lista w `KONTYNUACJA.md`, „Optymalizacja”).
+2. Test na prawdziwym Debianie (Mac mini) i Omarchy (reguły Hyprlanda).
 3. Opcjonalnie: liścik do paczki na pendrivie.

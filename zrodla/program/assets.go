@@ -29,7 +29,7 @@ type Anim struct {
 	Fly     [][2]float64 // butterfly at the start of every frame: x from the centre, height above the floor
 	Puff    [2]float64   // where the sneeze comes out, same units
 	img     map[byte][]*ebiten.Image
-	pix     map[byte]*image.NRGBA // CPU copy for click hit-testing
+	pix     map[byte]*image.Alpha // which pixels are visible, for clicks and the halo
 }
 
 // Hold is how long frame i stays on screen, in seconds.
@@ -57,7 +57,7 @@ func (a *Anim) Opaque(variant byte, i, x, y int) bool {
 	if x < 0 || y < 0 || x >= a.W || y >= a.H {
 		return false
 	}
-	return p.NRGBAAt(i%a.Frames*a.W+x, y).A > 0
+	return p.AlphaAt(i%a.Frames*a.W+x, y).A > 0
 }
 
 type metaEntry struct {
@@ -121,14 +121,16 @@ func loadAnims() map[string]*Anim {
 	for name, m := range meta {
 		a := &Anim{Name: name, W: m.W, H: m.H, Frames: m.Frames, FPS: m.FPS, Blink: m.Blink, Once: m.Once, MS: m.MS, In: m.In, Out: m.Out,
 			Move: m.Move, Fly: m.Fly, Puff: m.Puff,
-			img: map[byte][]*ebiten.Image{}, pix: map[byte]*image.NRGBA{}}
+			img: map[byte][]*ebiten.Image{}, pix: map[byte]*image.Alpha{}}
 		variants := []byte{'a'}
 		if m.Blink {
 			variants = append(variants, 'b')
 		}
 		for _, v := range variants {
 			p := loadPNG(name + "_" + string(v) + ".png")
-			a.pix[v] = p
+			mask := image.NewAlpha(p.Rect)
+			draw.Draw(mask, mask.Rect, p, image.Point{}, draw.Src)
+			a.pix[v] = mask
 			strip := ebiten.NewImageFromImage(p)
 			for i := 0; i < m.Frames; i++ {
 				r := image.Rect(i*m.W, 0, (i+1)*m.W, m.H)

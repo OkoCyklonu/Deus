@@ -34,6 +34,11 @@ done
 # purego: reflect.TypeAssert (Go 1.25) → zwykła asercja typu
 sed -i 's/if variadic, ok := reflect.TypeAssert\[\[\]any\](args\[i\]); ok {/if variadic, ok := args[i].Interface().([]any); ok \&\& args[i].Type() == reflect.TypeOf([]any(nil)) {/' purego/func.go
 
+# Ebitengine: po zmianie obrazu wysyła okno jeszcze 3 razy na zapas. Kotek rysuje zawsze całość
+# (obraz.go), więc wystarczy raz; to połowa pracy dla systemu.
+sed -i 's/const maxSkipCount = 4$/const maxSkipCount = 2/' ebiten/internal/ui/context.go
+grep -q 'const maxSkipCount = 2$' ebiten/internal/ui/context.go
+
 for m in github.com/ebitengine/debugui github.com/ebitengine/gomobile github.com/ebitengine/oto/v3 \
          github.com/gen2brain/mpeg github.com/go-text/typesetting github.com/hajimehoshi/bitmapfont/v4 \
          github.com/hajimehoshi/go-mp3 github.com/jakecoffman/cp/v2 github.com/jfreymuth/oggvorbis \

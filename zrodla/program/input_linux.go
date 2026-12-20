@@ -32,9 +32,20 @@ var shape struct {
 	rectangles func(d, w uintptr, kind, x, y int32, rects *xrect, n, op, ordering int32)
 }
 
+// onHyprland: there every window takes clicks in its whole rectangle, whatever the input
+// shape says (CViewHitTester and mouseMoveUnified in its sources), so a big window would
+// block the programs above the cat.
+func onHyprland() bool { return os.Getenv("HYPRLAND_INSTANCE_SIGNATURE") != "" }
+
+// blinkOnResize: hide the cat for a moment when a small window grows or shrinks.
+func blinkOnResize() bool { return onHyprland() }
+
 // canSetInputArea connects to the X server. It says no without a compositor too: the
 // empty part of the window is not transparent there, so the window has to stay small.
 func canSetInputArea() (ok bool) {
+	if onHyprland() {
+		return false
+	}
 	defer func() {
 		if recover() != nil {
 			ok = false
@@ -77,7 +88,9 @@ func canSetInputArea() (ok bool) {
 	var a, b int32
 	cm := append([]byte("_NET_WM_CM_S0"), 0)
 	pid := append([]byte("_NET_WM_PID"), 0)
-	if shapeHere(d, &a, &b) == 0 || owner(d, atom(d, &cm[0], 0)) == 0 {
+	// Wayland always has a compositor, but right after logging in it may not have said so yet
+	composited := os.Getenv("WAYLAND_DISPLAY") != "" || owner(d, atom(d, &cm[0], 0)) != 0
+	if shapeHere(d, &a, &b) == 0 || !composited {
 		closeD(d)
 		return false
 	}

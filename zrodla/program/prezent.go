@@ -141,7 +141,7 @@ func giftJump(t float64) (up, k float64) {
 }
 
 // artDrawer draws pictures at whole art pixels of the canvas.
-func artDrawer(dst *ebiten.Image, ox, oy, px float64) func(im *ebiten.Image, x, y, kx, ky, alpha float64) {
+func artDrawer(dst layer, ox, oy, px float64) func(im *ebiten.Image, x, y, kx, ky, alpha float64) {
 	return func(im *ebiten.Image, x, y, kx, ky, alpha float64) {
 		if alpha <= 0 {
 			return
@@ -157,7 +157,7 @@ func artDrawer(dst *ebiten.Image, ox, oy, px float64) func(im *ebiten.Image, x, 
 }
 
 // drawBox draws the present and the cat in it.
-func (p *Pet) drawBox(dst *ebiten.Image, ox, oy, px float64) {
+func (p *Pet) drawBox(dst layer, ox, oy, px float64) {
 	put := artDrawer(dst, ox, oy, px)
 	g, t := &p.gift, p.t
 	up, k, shake, tilt := 0.0, 1.0, 0.0, 0.0
@@ -211,7 +211,7 @@ func (p *Pet) drawInside(put func(im *ebiten.Image, x, y, kx, ky, alpha float64)
 }
 
 // drawWishes draws what is in front: the flying lid, the smoke, the butterflies and the words.
-func (p *Pet) drawWishes(dst *ebiten.Image, ox, oy, px float64) {
+func (p *Pet) drawWishes(dst layer, ox, oy, px float64) {
 	put := artDrawer(dst, ox, oy, px)
 	g := &p.gift
 	if p.phase == 0 {
@@ -229,6 +229,7 @@ func (p *Pet) drawWishes(dst *ebiten.Image, ox, oy, px float64) {
 		o.GeoM.Rotate(s * 210 * math.Pi / 180)
 		o.GeoM.Translate(45, 45)
 		g.spin.DrawImage(g.lid, o)
+		repainted++
 		put(g.spin, giftX-45+70*s, giftFloor-boxH-8-45-150*s+190*s*s, 1, 1, 1-smooth((s-0.5)/0.4))
 	}
 	p.drawPuff(put, 0, giftFloor-boxH-4, s+0.05)
@@ -279,6 +280,7 @@ func (p *Pet) lightWords(t float64) {
 		}
 	}
 	g.words.WritePixels(pix)
+	repainted++
 }
 
 // ---- the cartoon puff of smoke
@@ -342,5 +344,6 @@ func (p *Pet) drawPuff(put func(im *ebiten.Image, x, y, kx, ky, alpha float64), 
 		}
 	}
 	p.gift.smoke.WritePixels(pix)
+	repainted++
 	put(p.gift.smoke, smokeX, smokeY, 1, 1, 1-0.8*smooth((s-0.45)/0.65))
 }

@@ -204,7 +204,7 @@ func screenRect(x, y, w, h float64) image.Rectangle {
 	return image.Rect(int(math.Round(x)), int(math.Round(y)), int(math.Round(x+w)), int(math.Round(y+h)))
 }
 
-func (m *Menu) fill(dst *ebiten.Image, x, y, w, h float64, c color.Color) {
+func (m *Menu) fill(dst layer, x, y, w, h float64, c color.Color) {
 	s := dsf()
 	op := &ebiten.DrawImageOptions{}
 	op.GeoM.Scale(w*s, h*s)
@@ -214,7 +214,7 @@ func (m *Menu) fill(dst *ebiten.Image, x, y, w, h float64, c color.Color) {
 }
 
 // img draws a picture with its corner at (x, y) DIP; px = DIP per pixel of the picture
-func (m *Menu) img(dst, im *ebiten.Image, x, y, px, py, alpha float64) {
+func (m *Menu) img(dst layer, im *ebiten.Image, x, y, px, py, alpha float64) {
 	s := dsf()
 	op := &ebiten.DrawImageOptions{}
 	if px == 1 {
@@ -227,7 +227,7 @@ func (m *Menu) img(dst, im *ebiten.Image, x, y, px, py, alpha float64) {
 }
 
 // smoke rises from the curls in the upper corners of the frame
-func (m *Menu) drawSmoke(dst *ebiten.Image, x, y, w float64) {
+func (m *Menu) drawSmoke(dst layer, x, y, w float64) {
 	const n, life = 3, 3.6
 	for side := range 2 {
 		for i := range n {
@@ -244,7 +244,7 @@ func (m *Menu) drawSmoke(dst *ebiten.Image, x, y, w float64) {
 	}
 }
 
-func (m *Menu) Draw(dst *ebiten.Image) {
+func (m *Menu) Draw(dst layer) {
 	x, y, w, h := m.rect()
 	m.drawSmoke(dst, x, y, w)
 	topH, botH := float64(m.top.Bounds().Dy()*menuPx), float64(m.bottom.Bounds().Dy()*menuPx)

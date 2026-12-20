@@ -5,7 +5,9 @@ import (
 	"math"
 	"math/rand"
 	"os"
+	"runtime/debug"
 	"strconv"
+	"time"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
@@ -93,7 +95,8 @@ type Pet struct {
 	// size nor the position (the old picture would be seen in the wrong place for a few
 	// frames). Clicks above the cat go through, see setInputArea.
 	tall    bool
-	blankIn int // ticks left until a window of another size may be shown, see resize
+	blink   bool // see blinkOnResize
+	blankIn int  // ticks left until a window of another size may be shown, see resize
 	blank   bool
 
 	// mouse
@@ -104,6 +107,11 @@ type Pet struct {
 	grabX, grabY float64
 
 	quit bool
+
+	pic  picture // see obraz.go
+	loop pacer
+
+	ticks int // since the start
 
 	fsTimer float64
 	hidden  bool
@@ -124,6 +132,7 @@ func NewPet() *Pet {
 	}
 	p.menu = NewMenu(p)
 	p.tall = canSetInputArea()
+	p.blink = blinkOnResize()
 	p.gift.load()
 	p.setState("sit")
 	if p.giftDue() {
@@ -156,12 +165,28 @@ func monitorSize() (float64, float64) {
 	return 1920, 1080
 }
 
+// screen remembers the usable area: the system is asked for it once a second, or when the
+// monitor has changed.
+var screen struct {
+	mw, mh, scale  float64
+	x0, y0, x1, y1 float64
+	at             time.Time
+}
+
 // usable area in DIP, relative to the current monitor
 func usable() (x0, y0, x1, y1 float64) {
+	c := &screen
 	mw, mh := monitorSize()
+	if s := dsf(); mw != c.mw || mh != c.mh || s != c.scale || time.Since(c.at) > time.Second {
+		c.mw, c.mh, c.scale, c.at = mw, mh, s, time.Now()
+		c.x0, c.y0, c.x1, c.y1 = askUsable(mw, mh, s)
+	}
+	return c.x0, c.y0, c.x1, c.y1
+}
+
+func askUsable(mw, mh, s float64) (x0, y0, x1, y1 float64) {
 	x0, y0, x1, y1 = 0, 0, mw, mh
 	if x, y, w, h, ok := workArea(); ok {
-		s := dsf()
 		ax0, ay0 := float64(x)/s, float64(y)/s
 		ax1, ay1 := float64(x+w)/s, float64(y+h)/s
 		// accept only if it looks like it belongs to this monitor
@@ -247,7 +272,7 @@ func (p *Pet) place() {
 		}
 		return // the window must not move either while it is changing
 	}
-	if w, h := p.windowSize(); p.tall && p.winW != 0 && (w != p.winW || h != p.winH) {
+	if w, h := p.windowSize(); (p.tall || p.blink) && p.winW != 0 && (w != p.winW || h != p.winH) {
 		p.blank, p.blankIn = true, blankBefore+blankAfter
 		return
 	}
@@ -1190,6 +1215,9 @@ func (p *Pet) Tick() error {
 	} else {
 		p.idle()
 	}
+	if p.ticks++; p.ticks == 3*TPS {
+		debug.FreeOSMemory() // the pictures are in the graphics memory now, their files can go
+	}
 	if p.state != "drag" {
 		// stay on the floor (e.g. after scale change or screen change)
 		p.baseY = p.floorY()
@@ -1203,10 +1231,14 @@ func (p *Pet) Tick() error {
 	return nil
 }
 
-func (p *Pet) Draw(screen *ebiten.Image) {
-	if p.blank {
-		return
+func (p *Pet) Draw(dst *ebiten.Image) {
+	if !p.blank {
+		p.draw(layer{pic: &p.pic})
 	}
+	p.pic.paint(dst)
+}
+
+func (p *Pet) draw(screen layer) {
 	s := dsf()
 	px := p.scale() * s
 	ox, oy := p.canvasOrigin()
@@ -1225,8 +1257,7 @@ func (p *Pet) Draw(screen *ebiten.Image) {
 	// clip to canvas so the cat can hide behind the screen edge while peeking
 	canvas := screen
 	if p.state == "peek" {
-		r := screenRect(ox, oy, CW*px, CH*px)
-		canvas = screen.SubImage(r).(*ebiten.Image)
+		canvas.clip = screenRect(ox, oy, CW*px, CH*px)
 	}
 	if p.inBox() {
 		p.drawBox(canvas, ox, oy, px)
@@ -1262,7 +1293,8 @@ func (p *Pet) Draw(screen *ebiten.Image) {
 		if q.life < 0.3 && q.strip == nil {
 			alpha = q.life / 0.3
 		}
-		o.ColorScale.ScaleAlpha(float32(alpha))
+		// in steps, so that a slow fade does not mean a new picture on every tick
+		o.ColorScale.ScaleAlpha(float32(math.Round(alpha*12) / 12))
 		screen.DrawImage(img, o)
 	}
 
@@ -1285,6 +1317,9 @@ func (p *Pet) Draw(screen *ebiten.Image) {
 }
 
 func (p *Pet) Layout(ow, oh int) (int, int) {
+	if !p.pressed && !p.menu.open { // the mouse gets an answer as soon as possible
+		p.loop.wait()
+	}
 	s := dsf()
 	return int(math.Ceil(float64(ow) * s)), int(math.Ceil(float64(oh) * s))
 }

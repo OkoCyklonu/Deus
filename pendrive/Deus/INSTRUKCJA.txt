@@ -37,11 +37,14 @@ reguły okna (pływające, przypięte, bez ramki i cienia).
 1. Sprawdź wersję:  hyprctl version
 2. Z folderu Hyprland wybierz plik pasujący do wersji
    (0.55 i nowszy -> plik .lua, 0.53–0.54 -> hyprland-0.53-0.54.conf,
-   starszy -> hyprland-starszy-do-0.52.conf) i wklej jego treść do swojej
-   konfiguracji Hyprlanda.
-3. Przeładuj Hyprlanda i uruchom kotka.
+   starszy -> hyprland-starszy-do-0.52.conf) i wklej jego treść na koniec
+   swojej konfiguracji Hyprlanda:
+   plik .lua   -> ~/.config/hypr/hyprland.lua   (tak ma Omarchy 4),
+   plik .conf  -> ~/.config/hypr/hyprland.conf  (starsze Omarchy).
+3. Wyloguj się i zaloguj, potem uruchom kotka (Linux/uruchom.sh).
 Autostart w Hyprlandzie: „Start z systemem” z menu nie działa w Hyprlandzie,
-zamiast tego dopisz w konfiguracji:  exec-once = ~/.local/share/deus/deus
+zamiast tego usuń znaki komentarza przy autostarcie na końcu wklejonego
+pliku („-- ” w .lua, „# ” w .conf).
 
 GDYBY COŚ NIE DZIAŁAŁO
 - Kotek ma czarne tło zamiast przezroczystego -> system nie ma włączonych

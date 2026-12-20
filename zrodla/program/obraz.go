@@ -1,0 +1,79 @@
+package main
+
+import (
+	"image"
+	"slices"
+	"time"
+
+	"github.com/hajimehoshi/ebiten/v2"
+)
+
+// Saving power. Every redrawn frame costs three times: here, in the X server and in the
+// compositor, and the cat changes its pose only a few times a second. So Draw does not paint
+// at once, it makes a list of what should be on the screen, and the list is painted only when
+// it differs from the last one. Without painting the engine does not touch the window either
+// (SetScreenClearedEveryFrame(false) in main.go).
+
+type drawing struct {
+	img    *ebiten.Image
+	geo    ebiten.GeoM
+	color  ebiten.ColorScale
+	filter ebiten.Filter
+	clip   image.Rectangle // empty = whole screen
+}
+
+// repainted counts the changes inside the pictures that are made on the fly (halo, smoke...).
+// Whoever changes such a picture must increase it.
+var repainted int
+
+type picture struct {
+	now, last []drawing
+	version   int
+	size      image.Point
+	at        time.Time
+}
+
+// layer is what the drawing functions paint on.
+type layer struct {
+	pic  *picture
+	clip image.Rectangle
+}
+
+func (l layer) DrawImage(im *ebiten.Image, o *ebiten.DrawImageOptions) {
+	l.pic.now = append(l.pic.now, drawing{im, o.GeoM, o.ColorScale, o.Filter, l.clip})
+}
+
+// paint puts the list on the screen if anything has changed. Once a second it paints anyway,
+// in case the system has lost our picture.
+func (c *picture) paint(dst *ebiten.Image) {
+	size := dst.Bounds().Size()
+	if slices.Equal(c.now, c.last) && c.version == repainted && c.size == size && time.Since(c.at) < time.Second {
+		c.now = c.now[:0]
+		return
+	}
+	dst.Clear()
+	for _, d := range c.now {
+		to := dst
+		if !d.clip.Empty() {
+			to = dst.SubImage(d.clip).(*ebiten.Image)
+		}
+		o := &ebiten.DrawImageOptions{GeoM: d.geo, ColorScale: d.color, Filter: d.filter}
+		to.DrawImage(d.img, o)
+	}
+	c.now, c.last = c.last[:0], c.now
+	c.version, c.size, c.at = repainted, size, time.Now()
+}
+
+// pacer makes the main loop run TPS times a second instead of with every refresh of the
+// display: nothing changes between two ticks.
+type pacer struct{ next time.Time }
+
+func (c *pacer) wait() {
+	const step = time.Second / TPS
+	now := time.Now()
+	if c.next = c.next.Add(step); c.next.After(now) && c.next.Sub(now) <= step {
+		time.Sleep(c.next.Sub(now))
+	} else {
+		c.next = now
+	}
+}

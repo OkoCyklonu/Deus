@@ -92,6 +92,7 @@ func (p *plank) update(lit [plankN]float64) {
 		p.dots(i, func(at int) { put(at, [3]uint8{runeNear.R, runeNear.G, runeNear.B}, v) })
 	}
 	p.glow.WritePixels(out.Pix)
+	repainted++
 }
 
 func smooth(v float64) float64 {
@@ -126,7 +127,7 @@ func (m *Menu) lightRunes() {
 }
 
 // drawPlanks: x, y is the corner of the frame (DIP).
-func (m *Menu) drawPlanks(dst *ebiten.Image, x, y float64) {
+func (m *Menu) drawPlanks(dst layer, x, y float64) {
 	for i, p := range m.planks {
 		px, py := float64(p.x), float64(p.y)
 		if i == 0 && len(m.items) < 10 {

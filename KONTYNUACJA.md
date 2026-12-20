@@ -8,12 +8,12 @@ Ten plik jest dla Claude'a w nowym czacie. Julka może po prostu napisać: „pr
 
 Folder projektu u Julki: `C:\Users\julka\Desktop\APP\Deus` (Windows). Julka nie umie rysować; grafiki generuje w ChatGPT (testuje też PixelLab, Retro Diffusion, Ludo.ai). Rozmawiamy po polsku.
 
-## Stan na 19.12.2026
+## Stan na 20.12.2026
 
 - ✅ Program działa na **Windowsie i Mincie** (przetestowane przez Julkę).
 - ✅ Naprawiony błąd zawieszania na Windowsie po kliknięciu (opis niżej, w „Pułapkach”).
-- ⏳ Debian (Mac mini) i Omarchy jeszcze nie testowane.
-- ▶️ **Obecny etap: poprawianie animacji.** Julka chce, żeby wyglądały ładniej i naturalniej. Generuje klatki według `PROMPTY.md`. **Chód jest gotowy** (PixelLab, 8 klatek, wstawiony do programu i sprawdzony na Mincie). **Gotowe są też:** przeciąganie, wstawanie, siadanie, zatrzymywanie się, ziewanie, zasypianie, budzenie i mycie łapki (podgląd: `pixel-art/v7_wszystkie_nowe.gif`). Nowego `Deus.exe` nikt jeszcze nie uruchomił na Windowsie.
+- ⏳ Debian (Mac mini) i Omarchy: nie testowane na prawdziwych komputerach. Sprawdzone namiastki (20.12.2026), opis w „Sprawdzenie bez sprzętu”.
+- ▶️ **Obecny etap: optymalizacja i testy na Windowsie** (punkt 8 niżej). Animacje są gotowe. **Chód jest gotowy** (PixelLab, 8 klatek, wstawiony do programu i sprawdzony na Mincie). **Gotowe są też:** przeciąganie, wstawanie, siadanie, zatrzymywanie się, ziewanie, zasypianie, budzenie i mycie łapki (podgląd: `pixel-art/v7_wszystkie_nowe.gif`). Najnowszego `Deus.exe` (optymalizacja, menu bez skoku) nikt jeszcze nie uruchomił na prawdziwym Windowsie.
 
 ## Najbliższe kroki
 
@@ -29,8 +29,9 @@ Folder projektu u Julki: `C:\Users\julka\Desktop\APP\Deus` (Windows). Julka nie 
    - ✅ **w programie** (`motyl.go`, ok. co czwarte czytanie, `bookMothChance`; w „pokazie” zawsze): `pomysl_motyl.gif`: motyl w kolorze liścia wylatuje z książki i siada na czubku ucha.
    - ⏸️ **odłożony, Julka na razie rezygnuje, ale pliki mają zostać** (może wróci): `pomysl_usmiech.gif`: „puf”, zostają kocie oczy i szeroki uśmiech z ząbkami (`grin`) i opadający liść, „puf” i kotek jest obok. Rozsypywanie w cząsteczki odrzucone. Chmurka (`Puf`) w stylu obłoczka z kichnięcia.
    - ✅ **w programie** (`prezent.go`, stan `present`): `pomysl_prezent.gif`: **6 marca**, przy każdym uruchomieniu (a gdy kotek już działa, sam zamienia się w prezent po północy), podskakujące pudełko w kolorze liścia; po kliknięciu wyskakuje kotek, motylki, macha łapką, napis „Wszystkiego najlepszego” w stylu run. Pudełko czeka na kliknięcie; po 24 s podskakuje rzadziej. Podgląd w dowolny dzień: `DEUS_STATE=present`. Grafiki i dane (`prezent.png`, `wieczko.png`, `napis.png`, `prezent.json`) robi `probka_pomysly.py zasoby`. W `INSTRUKCJA.txt` celowo nic o tym nie ma, bo to niespodzianka.
-   Generacje PixelLab: zostało 5 z 40 (jedna próba dymu wyszła nieudana, nieużyta). Julka przeznaczyła maks. 2 na prezent i 2 na dym. Optymalizacja zużycia procesora: na samym końcu.
-8. Przed wręczeniem: test na Debianie/Omarchy (reguły Hyprlanda w `pendrive/Deus/Hyprland/` są niesprawdzone; składnia zależy od wersji Hyprlanda).
+   Generacje PixelLab: zostało 5 z 40 (jedna próba dymu wyszła nieudana, nieużyta). Julka przeznaczyła maks. 2 na prezent i 2 na dym.
+8. ▶️ **Optymalizacja: część wspólna i Linux gotowe (20.12.2026), teraz Windows** (robi to Claude na komputerze z Windowsem; lista niżej, w „Optymalizacja”).
+9. Przed wręczeniem: test na Debianie/Omarchy (reguły Hyprlanda w `pendrive/Deus/Hyprland/` zgodne z dokumentacją, ale nieuruchomione; składnia zależy od wersji Hyprlanda).
 
 ## Jak to jest zbudowane
 
@@ -42,7 +43,8 @@ Folder projektu u Julki: `C:\Users\julka\Desktop\APP\Deus` (Windows). Julka nie 
 | `pet.go` | maszyna stanów i zachowania, rysowanie, przeciąganie, cząsteczki („z”, serduszko) |
 | `motyl.go` | losowy kolor skrzydeł przy każdym motylu (`newMoth`): odcień inny niż poprzednio, nigdy czarny, tułów bez zmian. Przykłady: `pixel-art/probki/kolory_motyla.png` |
 | `lisc.go` | liść przyniesiony w pyszczku: trzyma się głowy, spada jak piórko, znika w dymie (stan `drop`); kliknięty kotek wypuszcza go od razu po zatrzymaniu |
-| `prezent.go` | urodzinowy prezent: pudełko, wyskakujący kotek, motylki, napis, rysunkowy „puf”. Poza Linuksem z X11 okno jest wtedy wyższe o `giftRoom` |
+| `prezent.go` | urodzinowy prezent: pudełko, wyskakujący kotek, motylki, napis, rysunkowy „puf”. Na Hyprlandzie i bez kompozytora okno jest wtedy wyższe o `giftRoom` |
+| `obraz.go` | oszczędzanie: rysowanie tylko przy zmianach i rytm pętli (patrz „Optymalizacja”) |
 | `aureola.go` | pierścień run nad czytającym kotkiem, rysowany w dwóch warstwach (za i przed kotkiem) |
 | `deseczki.go` | deseczki z runami na ramce menu i ich świecenie |
 | `menu.go` | menu pod prawym klikiem: ramka z PixelLab (`menu_gora/srodek/dol.png`, środek powtarzany), ikonki `ico_*.png`, napisy `lbl_*.png`, animowany dym. Grafiki robi `zrodla/grafika/menu_i_ikony.py`, także `ikona_windows_amd64.syso` (ikona w `Deus.exe`, `go build` dołącza ją sam). W `anims.json`: `fly` = tor motyla, `puff` = skąd leci obłoczek, `move` = przesunięcie w trakcie skoku |
@@ -87,7 +89,30 @@ Plan próbny PixelLab: 19.12.2026 zostało 6 z 40 generacji; bez dźwięków i m
 - `zbuduj.sh` działa też z oficjalnym Go 1.27.5 (sprawdzone na Mincie 19.12.2026, Go rozpakowane do folderu tymczasowego). Skrypt nadpisuje `go.mod`, dlatego budować w kopii.
 - Uruchomienie: skopiuj `zrodla/program/` do środowiska i wykonaj `sh zbuduj.sh`. Wynik trafia do `build/`.
 - Test na Linuxie: `Xvfb :99` + `DISPLAY=:99 LIBGL_ALWAYS_SOFTWARE=1 ./build/deus-x86_64`, zrzuty przez `import -display :99 -window root`, klikanie przez python-xlib (XTEST). Przezroczystości nie da się tam sprawdzić (brak kompozytora).
-- Windowsa nie da się przetestować u Claude'a, więc testuje Julka.
+- Prawdziwego Windowsa Claude na Linuksie nie ma, więc testuje Julka. `Deus.exe` uruchamia się jednak w Wine 9 (patrz „Sprawdzenie bez sprzętu”).
+
+## Optymalizacja
+
+Pomiar na Mincie (Intel HD 5500, 100% = jeden rdzeń), kotek siedzi, stara → nowa wersja: kotek 36% → 4%, Xorg 33% → 7%, Cinnamon 24% → 7% (w tym ok. 10% łącznie to sam pulpit bez kotka), pamięć 137 → 100 MB (z tego ok. 55 MB to sterownik graficzny). Najdroższe jest czytanie z aureolą: 39% → 9%.
+
+Co zrobiono:
+- `obraz.go`: rysowanie tworzy listę (`layer`, `picture`), a na ekran trafia ona tylko wtedy, gdy różni się od poprzedniej. **Kto zmienia obrazek tworzony w locie (`WritePixels`, rysowanie na pomocniczym `ebiten.Image`), musi zwiększyć `repainted`**, inaczej zmiana się nie pokaże.
+- `pacer` (wołany w `Layout`): pętla działa 30 razy na sekundę zamiast z każdym odświeżeniem ekranu; przy otwartym menu i wciśniętej myszy bez czekania.
+- `usable()` pyta system o obszar pulpitu raz na sekundę; na Linuksie jedno stałe połączenie z X (wcześniej otwierane kilka razy na krok, to było 40% pracy).
+- `singleThread` (tylko Linux), `maxSkipCount` 4 → 2 w silniku (`zbuduj.sh`), pomijanie pustych miejsc w aureoli, lżejsze maski kliknięć, `debug.FreeOSMemory` po starcie.
+
+**Zadanie dla Claude'a na Windowsie** (nie zmieniać wyglądu ani zachowań; część wspólną ruszać tylko, gdy to konieczne, bo była sprawdzana na Linuksie):
+1. Zmierzyć w Menedżerze zadań → „Szczegóły” procesor, pamięć i GPU `Deus.exe` oraz `dwm.exe`: wersja z commita `78b8771` i obecna, gdy kotek siedzi, śpi, czyta i chodzi (`set DEUS_STATE=sit` / `sleep` / `read` / `walk`).
+2. Sprawdzić `singleThread = true` w `platform_windows.go`. Przejść wtedy klikanie, menu, przeciąganie, klik poza menu i wykrywanie pełnego ekranu: program już raz zawieszał się na Windowsie (patrz „Pułapki”). Zostawić tylko, jeśli jest zysk i nic się nie zawiesza.
+3. Obejrzeć, czy rysowanie tylko przy zmianach nie miga i czy obraz wraca po zablokowaniu ekranu, uśpieniu, zmianie rozdzielczości i powiększeniu kotka.
+4. Obejrzeć prezent (`set DEUS_STATE=present`), liść i motylka (tempo „pokaz”).
+5. **Menu bez skoku (nowe, sprawdzone tylko w Wine).** Okno ma teraz na Windowsie zawsze miejsce na menu, a gdy mysz nie jest nad kotkiem, całe okno przepuszcza kliknięcia (`setInputArea` w `platform_windows.go`). Sprawdzić: otwieranie i zamykanie menu bez skoku; klik poza menu je zamyka; klikanie w programy tuż nad kotkiem; szybkie najechanie i klik; przeciąganie; czy tło zostaje przezroczyste i nic nie miga, gdy mysz wjeżdża na kotka i zjeżdża. `set DEUS_SMALL=1` włącza stare małe okno do porównania.
+
+### Sprawdzenie bez sprzętu (20.12.2026)
+
+- **Debian:** kotek pod mutterem 46 (menedżer okien GNOME) na Waylandzie z Xwayland: przezroczystość, pozycja, klik, menu bez skoku i przeciąganie działają. To nie był cały Debian ani Mac mini. Po kliknięciu w pusty pulpit menu może się tam nie zamknąć (Wayland nie mówi o cudzych kliknięciach); zamyka je klik w kotka, Esc albo przejście do innego okna.
+- **Omarchy/Hyprland:** tylko z dokumentacji i źródeł Hyprlanda 0.57.2 oraz Omarchy 4. Hyprland pomija kształt klikalnego obszaru okna, więc duże okno blokowałoby programy nad kotkiem. Dlatego `onHyprland()` zostawia tam małe okno, a kotek znika na ok. 0,1 s przy otwieraniu i zamykaniu menu (`blinkOnResize`), żeby nie skakał. Omarchy 4 ma konfigurację w Lua i nie czyta starych plików `.conf`.
+- **Windows:** `Deus.exe` w Wine 9: stare okno pokazuje pierwszą klatkę menu przesuniętą i uciętą, nowe nie. Wine nie przekazuje kliknięć poza oknami, więc zamykania klikiem obok nie dało się tam sprawdzić.
 
 ## Pułapki, na które już trafiliśmy
 
@@ -95,7 +120,7 @@ Plan próbny PixelLab: 19.12.2026 zostało 6 z 40 generacji; bez dźwięków i m
 - **Tempo** (`pace` w `config.json`, tabela `paces` w `pet.go`): mnoży czas odpoczynku (`rest`) i szansę na żywe zajęcia (`active`); długość samych animacji się nie zmienia. Poziom 3 to „pokaz”: wszystkie zajęcia po kolei z potasowanej listy (`nextShown`), między nimi 1,5–3 s siedzenia.
 - **Sen: kotek celowo lekko lewituje** (decyzja z 20.12.2026), bo poza leży trochę wyżej niż linia chodu. Robi to kod (`case "sleep"` w `pet.go`), leżenie (`lie`) i paski bez zmian.
 - **Zmiana animacji nie może przesuwać okna.** System przesuwa okno od razu, a nowy obrazek pojawia się klatkę później, więc kotek „skakał” na boki (do 20 px). `shiftArt` przesuwa teraz płótno wewnątrz okna (`slack`), okno ma po `MX` = 28 px sztuki zapasu z każdej strony, a `follow()` wyrównuje je podczas ruchu kotka.
-- **Otwarcie menu też nie może zmieniać okna** (20.12.2026). Nowy rozmiar i położenie okna widać 1–4 klatki przed nowym obrazkiem, więc menu i kotek „skakały” w dół i w górę. Na Linuxie okno ma teraz zawsze miejsce na menu (`tall`, `windowSize` w `pet.go`), a kliknięcia nad kotkiem przechodzą do programów pod spodem (`input_linux.go`, rozszerzenie X11 SHAPE). Przy „Większy/Mniejszy” rozmiar musi się zmienić, więc kotek znika na ok. 0,15 s (`blank`). Bez kompozytora i na **Windowsie działa po staremu** (okno rośnie przy otwarciu menu); jeśli Julka zobaczy tam skok, trzeba to zrobić osobno. Na Hyprlandzie niesprawdzone. `menuMost` w `menu.go` to największa liczba pozycji w menu: zwiększyć przy dodawaniu nowych.
+- **Otwarcie menu też nie może zmieniać okna** (20.12.2026). Nowy rozmiar i położenie okna widać 1–4 klatki przed nowym obrazkiem, więc menu i kotek „skakały” w dół i w górę. Okno ma teraz zawsze miejsce na menu (`tall`, `windowSize` w `pet.go`), a kliknięcia nad kotkiem przechodzą do programów pod spodem (`input_linux.go`, rozszerzenie X11 SHAPE; na Windowsie `platform_windows.go`). Przy „Większy/Mniejszy” rozmiar musi się zmienić, więc kotek znika na ok. 0,15 s (`blank`). Bez kompozytora okno rośnie po staremu, a na Hyprlandzie też rośnie, ale z krótkim zniknięciem kotka. `menuMost` w `menu.go` to największa liczba pozycji w menu: zwiększyć przy dodawaniu nowych.
 - **Kładzenie i zasypianie** (`kladzie`, `zasypia`): klatki pośrednie `(klatka, sy)` w `zbuduj_paski.py` to ta sama poza lekko przygnieciona w pionie. Skrajne klatki pasków trzymać krótko (60 ms), bo te same pozy widać też przed paskiem i po nim, co wyglądało jak zacięcie.
 - Pliki na pendrivie (FAT32) tracą na Linuxie prawo wykonywania, dlatego jest `uruchom.sh` (uruchamiany przez `sh`), który kopiuje kotka do `~/.local/share/deus` i robi `chmod +x`.
 - GPT dodaje do grafik szachownicę „przezroczystości”. Trzeba prosić o jednolite białe tło.

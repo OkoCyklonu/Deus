@@ -9,6 +9,7 @@ import (
 	"syscall"
 	"unsafe"
 
+	"github.com/hajimehoshi/ebiten/v2"
 	"golang.org/x/sys/windows/registry"
 )
 
@@ -16,6 +17,9 @@ var (
 	user32                = syscall.NewLazyDLL("user32.dll")
 	procSystemParamsInfoW = user32.NewProc("SystemParametersInfoW")
 )
+
+// singleThread is checked on Linux only so far (there it halves the processor time).
+const singleThread = false
 
 type rect32 struct{ Left, Top, Right, Bottom int32 }
 
@@ -130,7 +134,7 @@ func otherAppFullscreen() bool {
 	buf := make([]uint16, 64)
 	procGetClassNameW.Call(hwnd, uintptr(unsafe.Pointer(&buf[0])), 64)
 	switch syscall.UTF16ToString(buf) {
-	case "Progman", "WorkerW", "Shell_TrayWnd":
+	case "Progman", "WorkerW", "Shell_TrayWnd", "#32769": // the last one: the bare desktop
 		return false
 	}
 	// Our own window? (Checked by process id. Do NOT use GetWindowText here:
@@ -158,9 +162,37 @@ func otherAppFullscreen() bool {
 	return r.Left <= m.Left && r.Top <= m.Top && r.Right >= m.Right && r.Bottom >= m.Bottom
 }
 
-// Clicks always land in the whole window here, so it grows only when the menu opens.
-func canSetInputArea() bool       { return false }
-func setInputArea(x, y, w, h int) {}
+// canSetInputArea: yes, so the window always has room for the menu and never changes its size
+// (see "tall" in pet.go). DEUS_SMALL=1 brings back the old small window, for comparing.
+func canSetInputArea() bool { return os.Getenv("DEUS_SMALL") == "" }
+
+// blinkOnResize is for systems where the window has to stay small.
+func blinkOnResize() bool { return false }
+
+// passing: clicks go through our window to whatever is below.
+var passing bool
+
+// setInputArea is called on every tick; y and h in physical pixels of the window. Windows
+// cannot let the clicks through in a part of a window only, so the whole window lets them
+// through as long as the mouse is not over that part.
+func setInputArea(x, y, w, h int) {
+	_, my := ebiten.CursorPosition()
+	// y == 0: the menu is open and the whole window takes clicks
+	want := y > 0 && (my < y || my >= y+h)
+	if want == passing {
+		return
+	}
+	if y > 0 && leftHeld() {
+		return // something is being dragged: the cat, or a thing from the program below
+	}
+	passing = want
+	ebiten.SetWindowMousePassthrough(want)
+}
+
+func leftHeld() bool {
+	state, _, _ := procGetAsyncKeyState.Call(1)
+	return state&0x8000 != 0
+}
 
 var (
 	procGetAsyncKeyState = user32.NewProc("GetAsyncKeyState")

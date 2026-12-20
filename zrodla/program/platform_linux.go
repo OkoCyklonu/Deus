@@ -12,43 +12,57 @@ import (
 	"github.com/ebitengine/purego"
 )
 
-// workArea reads _NET_WORKAREA from the X server (physical pixels).
-// Many desktops (Cinnamon, XFCE, KDE…) publish it; when missing we fall back
-// to the full monitor.
-func workArea() (x, y, w, h int, ok bool) {
+// singleThread: passing every frame between threads took half of the cat's processor time.
+const singleThread = true
+
+// area is our own connection to the X server, opened once.
+var area struct {
+	tried         bool
+	d, root, atom uintptr
+
+	free    func(p uintptr) int32
+	getProp func(d, w, prop uintptr, off, length int64, del int32, reqType uintptr,
+		actType *uintptr, actFmt *int32, nitems, after *uint64, data *uintptr) int32
+}
+
+func connectArea() {
+	area.tried = true
 	defer func() {
 		if recover() != nil {
-			ok = false
+			area.d = 0
 		}
 	}()
 	lib, err := purego.Dlopen("libX11.so.6", purego.RTLD_NOW|purego.RTLD_GLOBAL)
 	if err != nil {
-		return 0, 0, 0, 0, false
+		return
 	}
 	var (
-		xOpenDisplay       func(name uintptr) uintptr
-		xCloseDisplay      func(d uintptr) int32
-		xDefaultRoot       func(d uintptr) uintptr
-		xInternAtom        func(d uintptr, name *byte, onlyIfExists int32) uintptr
-		xFree              func(p uintptr) int32
-		xGetWindowProperty func(d, w, prop uintptr, off, length int64, del int32, reqType uintptr,
-			actType *uintptr, actFmt *int32, nitems, after *uint64, data *uintptr) int32
+		open func(name uintptr) uintptr
+		root func(d uintptr) uintptr
+		atom func(d uintptr, name *byte, onlyIfExists int32) uintptr
 	)
-	purego.RegisterLibFunc(&xOpenDisplay, lib, "XOpenDisplay")
-	purego.RegisterLibFunc(&xCloseDisplay, lib, "XCloseDisplay")
-	purego.RegisterLibFunc(&xDefaultRoot, lib, "XDefaultRootWindow")
-	purego.RegisterLibFunc(&xInternAtom, lib, "XInternAtom")
-	purego.RegisterLibFunc(&xFree, lib, "XFree")
-	purego.RegisterLibFunc(&xGetWindowProperty, lib, "XGetWindowProperty")
-
-	d := xOpenDisplay(0)
+	purego.RegisterLibFunc(&open, lib, "XOpenDisplay")
+	purego.RegisterLibFunc(&root, lib, "XDefaultRootWindow")
+	purego.RegisterLibFunc(&atom, lib, "XInternAtom")
+	purego.RegisterLibFunc(&area.free, lib, "XFree")
+	purego.RegisterLibFunc(&area.getProp, lib, "XGetWindowProperty")
+	d := open(0)
 	if d == 0 {
-		return 0, 0, 0, 0, false
+		return
 	}
-	defer xCloseDisplay(d)
 	name := append([]byte("_NET_WORKAREA"), 0)
-	atom := xInternAtom(d, &name[0], 1)
-	if atom == 0 {
+	area.root, area.atom = root(d), atom(d, &name[0], 0)
+	area.d = d
+}
+
+// workArea reads _NET_WORKAREA from the X server (physical pixels).
+// Many desktops (Cinnamon, XFCE, KDE…) publish it; when missing we fall back
+// to the full monitor.
+func workArea() (x, y, w, h int, ok bool) {
+	if !area.tried {
+		connectArea()
+	}
+	if area.d == 0 {
 		return 0, 0, 0, 0, false
 	}
 	const xaCardinal = 6
@@ -56,10 +70,10 @@ func workArea() (x, y, w, h int, ok bool) {
 	var actFmt int32
 	var n, after uint64
 	var data uintptr
-	if xGetWindowProperty(d, xDefaultRoot(d), atom, 0, 4, 0, xaCardinal, &actType, &actFmt, &n, &after, &data) != 0 || data == 0 {
+	if area.getProp(area.d, area.root, area.atom, 0, 4, 0, xaCardinal, &actType, &actFmt, &n, &after, &data) != 0 || data == 0 {
 		return 0, 0, 0, 0, false
 	}
-	defer xFree(data)
+	defer area.free(data)
 	if n < 4 || actFmt != 32 {
 		return 0, 0, 0, 0, false
 	}

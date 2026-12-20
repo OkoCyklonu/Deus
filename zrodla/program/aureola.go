@@ -77,6 +77,7 @@ func (p *Pet) updateHalo() {
 	})
 	h.back.WritePixels(back.Pix)
 	h.front.WritePixels(front.Pix)
+	repainted++
 }
 
 // haloAngle spreads the runes evenly along the ellipse, so they do not crowd at its sides.
@@ -148,6 +149,9 @@ func finish(sign *image.NRGBA, pulse float64, cat func(x, y int) bool) *image.RG
 	for y := range haloH {
 		for x := range haloW {
 			i := y*haloW + x
+			if wide[i] == 0 {
+				continue // far from every rune: nothing to draw
+			}
 			var px [4]float64 // premultiplied, 0-255
 			over := func(c color.NRGBA, a float64) {
 				for k, v := range [4]uint8{c.R, c.G, c.B, 255} {

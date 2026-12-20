@@ -140,7 +140,7 @@ func (p *Pet) leafSmoke() {
 	}
 }
 
-func (p *Pet) drawLeaf(dst *ebiten.Image, ox, oy, px float64) {
+func (p *Pet) drawLeaf(dst layer, ox, oy, px float64) {
 	l := &p.leaf
 	if !l.on {
 		return
