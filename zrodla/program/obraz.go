@@ -68,8 +68,11 @@ func (c *picture) paint(dst *ebiten.Image) {
 // display: nothing changes between two ticks.
 type pacer struct{ next time.Time }
 
-func (c *pacer) wait() {
-	const step = time.Second / TPS
+func (c *pacer) wait() { c.waitStep(time.Second / TPS) }
+
+// waitStep is wait with another step; with the menu open or the mouse held the loop runs at
+// the display's pace, and where vsync is off (Windows) this is what keeps it at 60 frames.
+func (c *pacer) waitStep(step time.Duration) {
 	now := time.Now()
 	if c.next = c.next.Add(step); c.next.After(now) && c.next.Sub(now) <= step {
 		time.Sleep(c.next.Sub(now))

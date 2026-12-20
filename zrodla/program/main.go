@@ -33,6 +33,7 @@ func main() {
 	ebiten.SetWindowResizingMode(ebiten.WindowResizingModeDisabled)
 	ebiten.SetTPS(TPS)
 	ebiten.SetScreenClearedEveryFrame(false) // see obraz.go
+	ebiten.SetVsyncEnabled(vsync)            // see platform_*.go
 	p.place()
 
 	opts := &ebiten.RunGameOptions{

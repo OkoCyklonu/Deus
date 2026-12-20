@@ -15,6 +15,9 @@ import (
 // singleThread: passing every frame between threads took half of the cat's processor time.
 const singleThread = true
 
+// vsync: on Linux waiting for the screen costs nothing (see platform_windows.go for Windows).
+const vsync = true
+
 // area is our own connection to the X server, opened once.
 var area struct {
 	tried         bool

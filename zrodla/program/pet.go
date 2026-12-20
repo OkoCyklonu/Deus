@@ -1319,6 +1319,8 @@ func (p *Pet) draw(screen layer) {
 func (p *Pet) Layout(ow, oh int) (int, int) {
 	if !p.pressed && !p.menu.open { // the mouse gets an answer as soon as possible
 		p.loop.wait()
+	} else if !vsync {
+		p.loop.waitStep(time.Second / 60)
 	}
 	s := dsf()
 	return int(math.Ceil(float64(ow) * s)), int(math.Ceil(float64(oh) * s))

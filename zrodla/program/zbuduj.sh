@@ -34,10 +34,55 @@ done
 # purego: reflect.TypeAssert (Go 1.25) → zwykła asercja typu
 sed -i 's/if variadic, ok := reflect.TypeAssert\[\[\]any\](args\[i\]); ok {/if variadic, ok := args[i].Interface().([]any); ok \&\& args[i].Type() == reflect.TypeOf([]any(nil)) {/' purego/func.go
 
-# Ebitengine: po zmianie obrazu wysyła okno jeszcze 3 razy na zapas. Kotek rysuje zawsze całość
-# (obraz.go), więc wystarczy raz; to połowa pracy dla systemu.
-sed -i 's/const maxSkipCount = 4$/const maxSkipCount = 2/' ebiten/internal/ui/context.go
-grep -q 'const maxSkipCount = 2$' ebiten/internal/ui/context.go
+# Ebitengine: po zmianie obrazu pokazuje okno jeszcze 3 razy na zapas (maxSkipCount = 4 znaczy
+# 4 pokazania). Każde pokazanie i tak rysuje ekran od nowa z gotowego obrazu, a kotek rysuje
+# zawsze całość (obraz.go), więc wystarczy raz. Na Windowsie jedno pokazanie to kilka ms procesora.
+sed -i 's/const maxSkipCount = [0-9]*$/const maxSkipCount = 1/' ebiten/internal/ui/context.go
+grep -q 'const maxSkipCount = 1$' ebiten/internal/ui/context.go
+
+# Ebitengine (OpenGL): na końcu KAŻDEJ klatki woła glFlush, nawet gdy nic nie narysowano.
+# Na Windowsie przezroczyste okno idzie przez OpenGL, a sterownik AMD spala na samym glFlush
+# ok. 12 ms procesora – przy 30 klatkach to ~37% rdzenia przy pustym oknie (pomiar 20.12.2026,
+# test/Mini). Pusta klatka bez pokazywania nie potrzebuje sterownika wcale, więc ją pomijamy.
+python3 - ebiten/internal/graphicscommand/commandqueue.go ebiten/internal/graphicsdriver/opengl/graphics.go <<'EOF'
+import sys
+q, g = sys.argv[1], sys.argv[2]
+s = open(q).read()
+if 'SkipsEmptyEndFrame' not in s:
+    old = '''	if len(q.commands) == 0 && mode == graphicsdriver.FlushModeIntermediate {
+		return nil
+	}
+'''
+    assert old in s, 'commandqueue.go: nie znaleziono miejsca na łatkę'
+    s = s.replace(old, old + '''
+	// Deus: an empty frame that is not presented needs no work from the driver.
+	if len(q.commands) == 0 && mode == graphicsdriver.FlushModeEndFrame {
+		if d, ok := graphicsDriver.(interface{ SkipsEmptyEndFrame() bool }); ok && d.SkipsEmptyEndFrame() {
+			q.vertices = q.vertices[:0]
+			q.indices = q.indices[:0]
+			q.tmpNumVertexFloats = 0
+			q.uint32sBuffer.reset()
+			for i, f := range q.finalizers {
+				f()
+				q.finalizers[i] = nil
+			}
+			q.finalizers = q.finalizers[:0]
+			return nil
+		}
+	}
+''', 1)
+    open(q, 'w').write(s)
+s = open(g).read()
+if 'SkipsEmptyEndFrame' not in s:
+    s += '''
+// SkipsEmptyEndFrame reports that a frame with no commands and no present needs no End (Deus).
+func (g *Graphics) SkipsEmptyEndFrame() bool {
+	return true
+}
+'''
+    open(g, 'w').write(s)
+EOF
+grep -q 'SkipsEmptyEndFrame' ebiten/internal/graphicscommand/commandqueue.go
 
 for m in github.com/ebitengine/debugui github.com/ebitengine/gomobile github.com/ebitengine/oto/v3 \
          github.com/gen2brain/mpeg github.com/go-text/typesetting github.com/hajimehoshi/bitmapfont/v4 \

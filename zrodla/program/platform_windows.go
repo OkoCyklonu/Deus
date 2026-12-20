@@ -18,8 +18,15 @@ var (
 	procSystemParamsInfoW = user32.NewProc("SystemParametersInfoW")
 )
 
-// singleThread is checked on Linux only so far (there it halves the processor time).
+// singleThread: on Windows it changes nothing (measured 20.12.2026: 34% with it, 35% without),
+// so it stays off, as Ebitengine recommends.
 const singleThread = false
+
+// vsync: the transparent window goes through OpenGL, and there GLFW waits for the screen with
+// DwmFlush, which on the AMD driver burns ~10 ms of the processor on every shown frame. The cat
+// keeps its own pace (pacer in obraz.go) and the desktop composer shows the frame at the next
+// refresh anyway, so nothing tears. Measured 20.12.2026: 35% -> 9% of a core.
+const vsync = false
 
 type rect32 struct{ Left, Top, Right, Bottom int32 }
 

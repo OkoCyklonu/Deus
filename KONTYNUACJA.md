@@ -13,7 +13,7 @@ Folder projektu u Julki: `C:\Users\julka\Desktop\APP\Deus` (Windows). Julka nie 
 - ✅ Program działa na **Windowsie i Mincie** (przetestowane przez Julkę).
 - ✅ Naprawiony błąd zawieszania na Windowsie po kliknięciu (opis niżej, w „Pułapkach”).
 - ⏳ Debian (Mac mini) i Omarchy: nie testowane na prawdziwych komputerach. Sprawdzone namiastki (20.12.2026), opis w „Sprawdzenie bez sprzętu”.
-- ▶️ **Obecny etap: optymalizacja i testy na Windowsie** (punkt 8 niżej). Animacje są gotowe. **Chód jest gotowy** (PixelLab, 8 klatek, wstawiony do programu i sprawdzony na Mincie). **Gotowe są też:** przeciąganie, wstawanie, siadanie, zatrzymywanie się, ziewanie, zasypianie, budzenie i mycie łapki (podgląd: `pixel-art/v7_wszystkie_nowe.gif`). Najnowszego `Deus.exe` (optymalizacja, menu bez skoku) nikt jeszcze nie uruchomił na prawdziwym Windowsie.
+- ▶️ **Obecny etap: optymalizacja i testy na Windowsie** (punkt 8 niżej). Animacje są gotowe. **Chód jest gotowy** (PixelLab, 8 klatek, wstawiony do programu i sprawdzony na Mincie). **Gotowe są też:** przeciąganie, wstawanie, siadanie, zatrzymywanie się, ziewanie, zasypianie, budzenie i mycie łapki (podgląd: `pixel-art/v7_wszystkie_nowe.gif`). Na prawdziwym Windowsie (20.12.2026): zmierzony i przyspieszony (ok. 18% → 6–11% rdzenia), menu otwiera się i zamyka bez skoku. Do przejścia ręcznie zostały kliknięcia, przeciąganie i rzadkie sytuacje (lista w „Windows – pomiary i poprawki”).
 
 ## Najbliższe kroki
 
@@ -99,9 +99,24 @@ Co zrobiono:
 - `obraz.go`: rysowanie tworzy listę (`layer`, `picture`), a na ekran trafia ona tylko wtedy, gdy różni się od poprzedniej. **Kto zmienia obrazek tworzony w locie (`WritePixels`, rysowanie na pomocniczym `ebiten.Image`), musi zwiększyć `repainted`**, inaczej zmiana się nie pokaże.
 - `pacer` (wołany w `Layout`): pętla działa 30 razy na sekundę zamiast z każdym odświeżeniem ekranu; przy otwartym menu i wciśniętej myszy bez czekania.
 - `usable()` pyta system o obszar pulpitu raz na sekundę; na Linuksie jedno stałe połączenie z X (wcześniej otwierane kilka razy na krok, to było 40% pracy).
-- `singleThread` (tylko Linux), `maxSkipCount` 4 → 2 w silniku (`zbuduj.sh`), pomijanie pustych miejsc w aureoli, lżejsze maski kliknięć, `debug.FreeOSMemory` po starcie.
+- `singleThread` (tylko Linux), `maxSkipCount` 4 → 2 (potem → 1, patrz Windows niżej) w silniku (`zbuduj.sh`), pomijanie pustych miejsc w aureoli, lżejsze maski kliknięć, `debug.FreeOSMemory` po starcie.
 
-**Zadanie dla Claude'a na Windowsie** (nie zmieniać wyglądu ani zachowań; część wspólną ruszać tylko, gdy to konieczne, bo była sprawdzana na Linuksie):
+### Windows – pomiary i poprawki (20.12.2026, komputer Julki „oko”, AMD Radeon, sterownik 31.0.21925)
+
+Wersja `642e2dd` na Windowsie **nie** zyskała tyle co na Linuksie: 34–40% rdzenia, tyle co stara `78b8771` (37–49%). Przyczyna (sprawdzona pustym okienkiem Ebitengine, `test/Mini`): przezroczyste okno idzie na Windowsie przez OpenGL (DirectX nie umie przezroczystości), a sterownik AMD:
+- spala ok. 12 ms procesora na każdym `glFlush`, który silnik woła na końcu **każdej** klatki, także pustej (puste przezroczyste okno: 37% → 2% bez tego wywołania; nieprzezroczyste na DirectX: 2%);
+- spala kilka ms na każdym `DwmFlush`, którym GLFW czeka na odświeżenie ekranu przy każdym pokazaniu klatki.
+
+Co zrobiono:
+- `zbuduj.sh` łata silnik: pusta klatka bez pokazywania nie wywołuje sterownika (`SkipsEmptyEndFrame` w OpenGL); `maxSkipCount` 2 → 1 (klatka po zmianie pokazywana raz zamiast dwa razy; działa też na Linuksie).
+- `vsync = false` tylko na Windowsie (`platform_windows.go`): bez `DwmFlush`. Tempo trzyma `pacer` (30 kl./s), a przy otwartym menu lub wciśniętej myszy `waitStep(1/60 s)` (inaczej pętla biegłaby bez hamulca). Linux zostaje z vsync.
+- `singleThread = true` na Windowsie nic nie daje (34% z, 35% bez) – zostaje `false`.
+
+Wynik (te same warunki, jeden po drugim, % jednego rdzenia): siedzi 17,8 → 6,1; śpi 19,2 → 9,2; czyta 18,6 → 10,8; chodzi 19,6 → 8,1. Pamięć bez zmian (~150 MB prywatnej). GPU poniżej 1%. Uwaga: ten sam `642e2dd` wcześniej tego dnia mierzył 34–40% (komputer pracował wtedy pod innym obciążeniem / zasilaniem), więc porównywać tylko pomiary z jednej serii.
+
+Menu bez skoku – sprawdzone nagraniem ekranu (wersja testowa sama otwierała i zamykała menu): w dużym oknie menu pojawia się i znika w jednej klatce, kotek stoi w miejscu i nie znika. W starym małym oknie (`DEUS_SMALL=1`) kotek znika na 1–2 klatki przy każdym otwarciu i zamknięciu. **Nie sprawdzone** (Claude nie mógł sterować myszą nad oknem kotka): klik poza menu, klikanie w programy tuż nad kotkiem, przeciąganie, miganie przy wjeżdżaniu myszą na kotka, blokada ekranu/uśpienie/zmiana rozdzielczości, prezent, liść, motyl – do przejścia ręcznie.
+
+**Zadanie dla Claude'a na Windowsie** (punkty 1, 2 i 5 – część „otwieranie i zamykanie” – zrobione wyżej; nie zmieniać wyglądu ani zachowań; część wspólną ruszać tylko, gdy to konieczne, bo była sprawdzana na Linuksie):
 1. Zmierzyć w Menedżerze zadań → „Szczegóły” procesor, pamięć i GPU `Deus.exe` oraz `dwm.exe`: wersja z commita `78b8771` i obecna, gdy kotek siedzi, śpi, czyta i chodzi (`set DEUS_STATE=sit` / `sleep` / `read` / `walk`).
 2. Sprawdzić `singleThread = true` w `platform_windows.go`. Przejść wtedy klikanie, menu, przeciąganie, klik poza menu i wykrywanie pełnego ekranu: program już raz zawieszał się na Windowsie (patrz „Pułapki”). Zostawić tylko, jeśli jest zysk i nic się nie zawiesza.
 3. Obejrzeć, czy rysowanie tylko przy zmianach nie miga i czy obraz wraca po zablokowaniu ekranu, uśpieniu, zmianie rozdzielczości i powiększeniu kotka.
