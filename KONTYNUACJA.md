@@ -116,6 +116,10 @@ Wynik (te same warunki, jeden po drugim, % jednego rdzenia): siedzi 17,8 → 6,1
 
 Menu bez skoku – sprawdzone nagraniem ekranu (wersja testowa sama otwierała i zamykała menu): w dużym oknie menu pojawia się i znika w jednej klatce, kotek stoi w miejscu i nie znika. W starym małym oknie (`DEUS_SMALL=1`) kotek znika na 1–2 klatki przy każdym otwarciu i zamknięciu. **Nie sprawdzone** (Claude nie mógł sterować myszą nad oknem kotka): klik poza menu, klikanie w programy tuż nad kotkiem, przeciąganie, miganie przy wjeżdżaniu myszą na kotka, blokada ekranu/uśpienie/zmiana rozdzielczości, prezent, liść, motyl – do przejścia ręcznie.
 
+Test długi (21.12.2026): kotek chodził 8,5 h bez przerwy – średnio 8,8% rdzenia, pamięć stała (ok. 190 MB prywatnej, 76 MB w RAM), uchwyty i wątki stałe, brak błędów w dzienniku Windowsa.
+
+Drobne poprawki (21.12.2026, wspólny kod, więc na wszystkich systemach): serduszko po kliknięciu pojawia się dopiero, gdy kotek zaczyna machać (`heartDue` w `pet.go`), także gdy wcześniej musi wstać, przestać czytać itp.; runy na deseczkach przy „Poczytaj” zapalają się nieco wolniej (`readStep` 0,04 → 0,06, `readRise` 0,12 → 0,2 w `deseczki.go`).
+
 **Zadanie dla Claude'a na Windowsie** (punkty 1, 2 i 5 – część „otwieranie i zamykanie” – zrobione wyżej; nie zmieniać wyglądu ani zachowań; część wspólną ruszać tylko, gdy to konieczne, bo była sprawdzana na Linuksie):
 1. Zmierzyć w Menedżerze zadań → „Szczegóły” procesor, pamięć i GPU `Deus.exe` oraz `dwm.exe`: wersja z commita `78b8771` i obecna, gdy kotek siedzi, śpi, czyta i chodzi (`set DEUS_STATE=sit` / `sleep` / `read` / `walk`).
 2. Sprawdzić `singleThread = true` w `platform_windows.go`. Przejść wtedy klikanie, menu, przeciąganie, klik poza menu i wykrywanie pełnego ekranu: program już raz zawieszał się na Windowsie (patrz „Pułapki”). Zostawić tylko, jeśli jest zysk i nic się nie zawiesza.

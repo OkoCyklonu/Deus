@@ -6,6 +6,7 @@ import (
 	"math/rand"
 	"os"
 	"runtime/debug"
+	"slices"
 	"strconv"
 	"time"
 
@@ -39,14 +40,15 @@ type particle struct {
 }
 
 type Pet struct {
-	anims map[string]*Anim
-	zImg  *ebiten.Image
-	heart *ebiten.Image
-	smoke []*ebiten.Image // a puff growing and falling apart
-	puff  []*ebiten.Image // one round ball of the sneeze cloud
-	moth  []*ebiten.Image // butterfly: wings open, half, closed
-	hue   float64         // colour of its wings, 0-360, see newMoth
-	halo  halo            // runes around the head while reading
+	anims    map[string]*Anim
+	zImg     *ebiten.Image
+	heart    *ebiten.Image
+	heartDue bool            // a click asked for a wave: the heart appears when it starts
+	smoke    []*ebiten.Image // a puff growing and falling apart
+	puff     []*ebiten.Image // one round ball of the sneeze cloud
+	moth     []*ebiten.Image // butterfly: wings open, half, closed
+	hue      float64         // colour of its wings, 0-360, see newMoth
+	halo     halo            // runes around the head while reading
 
 	bookImg  []*ebiten.Image // the butterfly from the book, see motyl.go
 	bookMoth bool            // it comes out during this reading
@@ -507,13 +509,20 @@ func (p *Pet) next() {
 		return
 	}
 	s, rest := p.queue[0], p.queue[1:]
+	due := p.heartDue
 	p.setState(s)
 	p.queue = rest
+	if due && s == "wave" {
+		p.spawnHeart()
+	} else if due && slices.Contains(rest, "wave") {
+		p.heartDue = true
+	}
 }
 
 // setState switches at once, without transitions, and forgets the queue.
 func (p *Pet) setState(s string) {
 	p.queue = nil
+	p.heartDue = false
 	if s == "drop" { // stands on in the last pose of "stop" and watches the leaf
 		p.state, p.t, p.dur = s, 0, 15
 		return
@@ -1190,7 +1199,7 @@ func (p *Pet) click() {
 			return // already on its way
 		}
 	}
-	p.spawnHeart()
+	p.heartDue = true // the heart comes with the wave itself, after any way back to sitting
 	p.do("wave", "sit")
 }
 

@@ -25,8 +25,8 @@ const (
 	runeHold  = 0.45
 	runeFade  = 0.8
 	// ...and while pointing at "Poczytaj"
-	readStep = 0.04
-	readRise = 0.12
+	readStep = 0.06
+	readRise = 0.2
 	readFade = 0.35
 )
 
