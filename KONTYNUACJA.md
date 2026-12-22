@@ -45,6 +45,8 @@ Cel: kotek ma sprawiać wrażenie, że ma „duszę”, a nie być interaktywnym
 
 Poprawki z 22.12.2026: `uruchom.sh` podmienia kotka także wtedy, gdy stary działa (zamyka go i uruchamia nowego; wcześniej po cichu zostawała stara wersja); na Hyprlandzie okno zostaje wysokie, aż zgasną ostatnie iskry (`fireworks.visible`). Zmiana rozmiaru podczas spaceru nie wyprowadza już kotka za krawędź ekranu (`stopArt`, `edgeAhead`). Testy: `sh zrodla/program/uruchom_test.sh` (skrypt z pendrive'a) oraz `sh testy.sh` w kopii `zrodla/program` po `zbuduj.sh` (cały kotek przez dni zwykłe i święta; potrzebny Xvfb albo Xephyr). Sam mózg, bez ekranu, w ułamku sekundy: `sh testy.sh mozg`. Pliki na pendrivie zbudowane Go 1.27.5.
 
+Poprawki przy okazji wody (22.12.2026): kliknięcia przyjmuje tylko kotek (razem z czapką) i pergamin, a nie cały pas okna (`clickable` w `pet.go`; na Hyprlandzie dalej całe okno, tak działa Hyprland). Zmiana rozmiaru w trakcie hamowania lub siadania nie wyprowadza kotka za krawędź (`stillGoes`). Kotek w czapce szarpnięty i puszczony w tej samej chwili nie zawisa już w powietrzu. Deseczki na ramce menu liczą położenie z wysokości menu (`plankTop`).
+
 **Etap 1: fundament**
 
 3. ✅ **Testy** i oddzielenie „mózgu” kotka od rysowania (22.12.2026). Decyzje są w `mozg.go` (typ `brain`): co robi, jak długo, w jakiej kolejności. Mózg nie zna okna, grafik ani myszy; ciało (`pet.go`) podaje mu upływ czasu (`tick`) i to, co jest dookoła (`around`). Losowość ma własną (`dice`), więc test może ją ustalić. Zachowanie bez zmian: przebieg ok. 166 h życia przy tej samej losowości był identyczny przed i po przebudowie. **Potrzeby z etapu 2 dodawać w `mozg.go`, a wszystko, co mózg ma wiedzieć o świecie (np. godzinę), w `around`.**
@@ -55,7 +57,7 @@ Poprawki z 22.12.2026: `uruchom.sh` podmienia kotka także wtedy, gdy stary dzia
 5. **Przywitanie po powrocie i sen podczas nieobecności.** Czas nieobecności zapisywany na dysku, żeby działało też po wyłączeniu komputera.
 6. **Ulubione miejsce na ekranie**, do którego kotek wraca.
 7. **Odmowa machnięciem ogona** w czasie snu, czasem zamiast budzenia. Sprawdzić, czy wystarczą obecne klatki snu.
-8. **Przypominanie o piciu wody**: karteczka co jakiś czas, z wyłącznikiem i odstępem w menu. Niezależne od reszty, można zrobić wcześniej.
+8. ✅ **Przypominanie o piciu wody** (`woda.go`, 22.12.2026): co 52–68 min „puf”, zwinięty pergamin z pnączem (wybór Julki), po 1,35 s się rozwija, zwiędła roślinka dostaje kroplę i odżywa. Po 20 s zwija się i znika; kliknięcie zwija od razu, a kotek macha z serduszkiem. Pojawia się tylko, gdy kotek siedzi i nic innego się nie dzieje; czeka też, aż skończy się program na pełnym ekranie (Linux: `busyFullscreen`, na Waylandzie widać tylko okna XWayland). Podgląd: `DEUS_WATER=1` (po 3 s, potem często). Grafiki: `probka_roslinka.py zasoby`. Inne wzory pergaminu: `pixel-art/probki/roslinka_pergaminy.gif`. Sprawdzone na Linuksie, na Windowsie i Hyprlandzie jeszcze nie.
 
 **Etap 3: reakcje na świat** (każdy system robi to inaczej)
 
@@ -110,6 +112,7 @@ To założenia, jeszcze niesprawdzone w praktyce. Przy pisaniu kotek może wiedz
 | `prezent.go` | urodzinowy prezent: pudełko, wyskakujący kotek, motylki, napis, rysunkowy „puf”. Na Hyprlandzie i bez kompozytora okno jest wtedy wyższe o `giftRoom` |
 | `czapka.go` | czapka świąteczna **6.12 i 24–26.12** (podgląd w dowolny dzień: `DEUS_HAT=1`). Tylko przy siedzeniu, machaniu, ziewaniu, myciu, trzepnięciu uchem, motylku i kichaniu (`hatFits`); przed każdą inną czynnością znika w dymie (`hatWaits` wstrzymuje `next`), także przed czytaniem. Kichnięcie ją zdmuchuje, ląduje przed kotkiem i wraca. Stożek rysowany za kotkiem, futerko przed nim. Położenie głowy w każdej klatce, rysunek i dym: `probka_czapka.py zasoby`; **nowa siedząca animacja musi dostać tam swoje położenia** (`anchors`). W `INSTRUKCJA.txt` celowo nic, to niespodzianka |
 | `fajerwerki.go` | sylwester: stan `watch` (paski „tylem”, przejścia jak dla `back`), rakiety i iskry liczone w kodzie, tempo w `pace`. Pokaz ma być w oddali, przed oczami kotka: rakiety wylatują zza jego pleców (`fireHorizon`) i rozkładają się wokół głowy, dalsze są mniejsze i niżej (`launch`). Testy: `DEUS_NEWYEAR=1` = minuta od razu, `DEUS_NOW="2026-12-31 23:59:30"` ustawia zegar dla wszystkich okazji (także czapki i prezentu) i nic wtedy nie zapisuje |
+| `woda.go` | przypomnienie o wodzie: pergamin z roślinką obok kotka, własny zegar, dym jak przy czapce. Testy: `woda_test.go` |
 | `obraz.go` | oszczędzanie: rysowanie tylko przy zmianach i rytm pętli (patrz „Optymalizacja”) |
 | `aureola.go` | pierścień run nad czytającym kotkiem, rysowany w dwóch warstwach (za i przed kotkiem) |
 | `deseczki.go` | deseczki z runami na ramce menu i ich świecenie |

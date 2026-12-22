@@ -33,7 +33,7 @@ const (
 type plank struct {
 	wood  *ebiten.Image
 	glow  *ebiten.Image
-	x, y  int // on the frame, in its pixels
+	x     int // on the frame, in its pixels; for the height see plankTop
 	signs [plankN]int
 	light [plankN][]float64 // the glow of every rune alone
 	shown [plankN]float64   // what glow shows now
@@ -41,8 +41,8 @@ type plank struct {
 
 func newPlanks() [2]*plank {
 	ps := [2]*plank{
-		{wood: loadImage("deska_lewa.png"), x: 4, y: 64, signs: [plankN]int{0, 3, 1, 5, 2}},
-		{wood: loadImage("deska_prawa.png"), x: 97, y: 39, signs: [plankN]int{4, 2, 0, 1, 3}},
+		{wood: loadImage("deska_lewa.png"), x: 4, signs: [plankN]int{0, 3, 1, 5, 2}},
+		{wood: loadImage("deska_prawa.png"), x: 97, signs: [plankN]int{4, 2, 0, 1, 3}},
 	}
 	const w, h = plankW + 2*plankGlow, plankH + 2*plankGlow
 	for _, p := range ps {
@@ -126,13 +126,20 @@ func (m *Menu) lightRunes() {
 	}
 }
 
+// plankTop puts a plank in the middle of the empty stretch of its side of the frame (h pixels
+// high): the left one between the leaf and the lower curl, the right one, a little higher,
+// between the upper curl and the leaf.
+func plankTop(side, h int) int {
+	if side == 0 {
+		return (57+h-42)/2 - plankH/2 - 1
+	}
+	return (33+h-60)/2 - plankH/2 - 4
+}
+
 // drawPlanks: x, y is the corner of the frame (DIP).
 func (m *Menu) drawPlanks(dst layer, x, y float64) {
 	for i, p := range m.planks {
-		px, py := float64(p.x), float64(p.y)
-		if i == 0 && len(m.items) < 10 {
-			py -= 4 // a shorter frame: keep off the curl in the lower corner
-		}
+		px, py := float64(p.x), float64(plankTop(i, m.frameH()/menuPx))
 		m.img(dst, p.wood, x+px*menuPx, y+py*menuPx, menuPx, menuPx, 1)
 		p.update(m.lit)
 		if m.lit != [plankN]float64{} {

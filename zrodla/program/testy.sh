@@ -10,7 +10,7 @@ trap '[ -n "$X" ] && kill $X 2>/dev/null; rm -rf "$T"' EXIT
 go test -c -o "$T/testy" . || exit 1
 export XDG_CONFIG_HOME="$T/config"
 if [ "$1" = mozg ]; then
-  env -u DISPLAY "$T/testy" -test.v -test.skip 'TestLife|TestRoomForTheLastSparks'
+  env -u DISPLAY "$T/testy" -test.v -test.run 'Test(Day|Calm|Sleeps|NoPounce|Show|Plan|Present)'
   exit
 fi
 for n in 91 92 93 94 95; do [ -e /tmp/.X11-unix/X$n ] || break; done
@@ -18,4 +18,10 @@ if command -v Xvfb >/dev/null; then Xvfb :$n -screen 0 1366x768x24 >/dev/null 2>
 elif command -v Xephyr >/dev/null; then Xephyr :$n -screen 1366x768 >/dev/null 2>&1 & X=$!
 else echo "Potrzebny Xvfb albo Xephyr"; exit 1; fi
 sleep 1.5
-DISPLAY=:$n "$T/testy" -test.v
+# dwie części naraz, każda z własnymi ustawieniami
+DISPLAY=:$n XDG_CONFIG_HOME="$T/config1" "$T/testy" -test.v -test.run '^TestLife$' >"$T/zycie.txt" 2>&1 & Z=$!
+DISPLAY=:$n XDG_CONFIG_HOME="$T/config2" "$T/testy" -test.v -test.skip '^TestLife$'
+wynik=$?
+wait $Z || wynik=1
+cat "$T/zycie.txt"
+exit $wynik

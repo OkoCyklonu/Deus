@@ -17,6 +17,8 @@ type Config struct {
 	Pace int `json:"pace"`
 	// NewYear: the last New Year the cat has seen fireworks for.
 	NewYear int `json:"new_year,omitempty"`
+	// NoWater: the reminder to drink is switched off, see woda.go.
+	NoWater bool `json:"no_water,omitempty"`
 }
 
 func configPath() string {

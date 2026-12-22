@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"unsafe"
 
 	"github.com/ebitengine/purego"
@@ -22,6 +23,10 @@ const vsync = true
 var area struct {
 	tried         bool
 	d, root, atom uintptr
+
+	active, clients, state, full, hidden, pid uintptr // atoms, see busyFullscreen
+
+	grab, ungrab, flush func(d uintptr) int32
 
 	free    func(p uintptr) int32
 	getProp func(d, w, prop uintptr, off, length int64, del int32, reqType uintptr,
@@ -49,12 +54,21 @@ func connectArea() {
 	purego.RegisterLibFunc(&atom, lib, "XInternAtom")
 	purego.RegisterLibFunc(&area.free, lib, "XFree")
 	purego.RegisterLibFunc(&area.getProp, lib, "XGetWindowProperty")
+	purego.RegisterLibFunc(&area.grab, lib, "XGrabServer")
+	purego.RegisterLibFunc(&area.ungrab, lib, "XUngrabServer")
+	purego.RegisterLibFunc(&area.flush, lib, "XFlush")
 	d := open(0)
 	if d == 0 {
 		return
 	}
-	name := append([]byte("_NET_WORKAREA"), 0)
-	area.root, area.atom = root(d), atom(d, &name[0], 0)
+	named := func(s string) uintptr {
+		b := append([]byte(s), 0)
+		return atom(d, &b[0], 0)
+	}
+	area.root, area.atom = root(d), named("_NET_WORKAREA")
+	area.active, area.clients = named("_NET_ACTIVE_WINDOW"), named("_NET_CLIENT_LIST")
+	area.state, area.full = named("_NET_WM_STATE"), named("_NET_WM_STATE_FULLSCREEN")
+	area.hidden, area.pid = named("_NET_WM_STATE_HIDDEN"), named("_NET_WM_PID")
 	area.d = d
 }
 
@@ -160,5 +174,57 @@ func copySelf(dst string) error {
 	return os.Rename(tmp, dst)
 }
 
-// otherAppFullscreen is not detected on Linux (window managers handle stacking there).
+// otherAppFullscreen: on Linux the cat does not hide (window managers handle stacking there).
 func otherAppFullscreen() bool { return false }
+
+// busyFullscreen: the program in use covers the whole screen, so the reminder to drink has to
+// wait. On Wayland only the programs that go through XWayland can be seen. A variable, so that
+// tests can change it.
+var busyFullscreen = func() bool {
+	if !area.tried {
+		connectArea()
+	}
+	if area.d == 0 {
+		return false
+	}
+	// nobody may close a window while we look: asking about a closed one ends the program
+	area.grab(area.d)
+	defer func() {
+		area.ungrab(area.d)
+		area.flush(area.d)
+	}()
+	const xaAtom, xaCardinal, xaWindow = 4, 6, 33
+	win := property(area.root, area.active, xaWindow, 1)
+	if len(win) == 0 || win[0] == 0 {
+		return false
+	}
+	// it may name a window that is already gone
+	all := property(area.root, area.clients, xaWindow, 4096)
+	if !slices.Contains(all, win[0]) {
+		return false
+	}
+	covers := func(w int64) bool {
+		s := property(uintptr(w), area.state, xaAtom, 64)
+		return slices.Contains(s, int64(area.full)) && !slices.Contains(s, int64(area.hidden))
+	}
+	// after a click on the cat its own window is the active one: is there a film behind it?
+	if pid := property(uintptr(win[0]), area.pid, xaCardinal, 1); len(pid) == 1 && pid[0] == int64(os.Getpid()) {
+		return slices.ContainsFunc(all, covers)
+	}
+	return covers(win[0])
+}
+
+// property reads at most most values of a format-32 property.
+func property(w, name, typ uintptr, most int64) []int64 {
+	var actType, data uintptr
+	var actFmt int32
+	var n, after uint64
+	if area.getProp(area.d, w, name, 0, most, 0, typ, &actType, &actFmt, &n, &after, &data) != 0 || data == 0 {
+		return nil
+	}
+	defer area.free(data)
+	if n == 0 || actFmt != 32 {
+		return nil
+	}
+	return append([]int64(nil), unsafe.Slice((*int64)(unsafe.Pointer(data)), n)...)
+}

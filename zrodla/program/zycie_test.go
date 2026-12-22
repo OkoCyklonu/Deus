@@ -75,6 +75,49 @@ func TestLife(t *testing.T) {
 	}
 }
 
+// Made bigger next to the edge, whatever it is doing, the cat still has to end up on the screen.
+func TestBiggerAtTheEdge(t *testing.T) {
+	p := NewPet()
+	p.cfg = Config{Scale: 1, X: -1, Pace: 1}
+	p.tempo, p.tall = 1, true
+	p.place()
+	for _, s := range []string{"walk", "stop", "sitdown", "standup", "stretch", "turnaway", "turnback", "liedown", "getup", "wave", "pounce"} {
+		for _, flip := range []bool{false, true} {
+			for _, right := range []bool{false, true} {
+				for _, scale := range []int{2, 3, 4} {
+					p.queue, p.leaf.on = nil, false
+					p.setScale(1)
+					p.setState("sit")
+					p.flip = flip
+					x0, _, x1, _ := usable()
+					p.baseX = x0
+					if right {
+						p.baseX = x1 - p.baseW()
+					}
+					p.setState(s)
+					p.flip, p.queue = flip, []string{"sit"}
+					for i := 0; i < 12; i++ {
+						p.Update()
+						p.place()
+					}
+					if p.state != s {
+						continue
+					}
+					p.setScale(scale)
+					for i := 0; i < int(8/dt) && p.state != "sit"; i++ {
+						p.Update()
+						p.place()
+					}
+					// turning round moves the canvas by up to 6 art px at any size
+					if x, room := p.baseX, 6*p.scale(); x < x0-room || x > x1-p.baseW()+room {
+						t.Errorf("%s, flip %v, right %v, scale %d: sits at %.0f, room %.0f..%.0f", s, flip, right, scale, x, x0, x1-p.baseW())
+					}
+				}
+			}
+		}
+	}
+}
+
 func poke(p *Pet, who *rand.Rand) {
 	switch who.Intn(9) {
 	case 0, 1:
@@ -96,6 +139,46 @@ func poke(p *Pet, who *rand.Rand) {
 			p.setState("drag")
 			p.baseX = p.clampX(who.Float64() * 4000)
 			p.do("sit")
+		}
+	}
+}
+
+// Let go of while the Christmas hat is anywhere at all, the cat has to come down.
+func TestLandsWithTheHat(t *testing.T) {
+	old := clock
+	defer func() { clock = old }()
+	clock = func() time.Time { return time.Date(2026, 12, 24, 15, 0, 0, 0, time.Local) }
+	p := NewPet()
+	p.cfg = Config{Scale: 2, X: -1, Pace: 1}
+	p.tempo, p.tall = 1, true
+	for _, s := range []hatState{hatComing, hatOn, hatOff, hatGoing} {
+		for wait := 0.0; wait < 6; wait += 0.25 {
+			p.queue = nil
+			p.setState("sit")
+			p.dur = 1e6
+			p.hat.set(hatOn)
+			if s == hatOff {
+				p.do("sneeze", "sit")
+				for i := 0; i < int(20/dt) && p.hat.state != hatOff; i++ {
+					p.Update()
+					p.place()
+				}
+			} else {
+				p.hat.set(s)
+			}
+			for i := 0; i < int(wait/dt); i++ {
+				p.Update()
+				p.place()
+			}
+			p.setState("drag") // a quick flick: caught and let go of in the same tick
+			p.do("sit")
+			for i := 0; i < int(15/dt) && p.state == "drag"; i++ {
+				p.Update()
+				p.place()
+			}
+			if p.state == "drag" {
+				t.Errorf("hat state %d, after %.2f s: hangs in the air, queue %v, hat now %d", s, wait, p.queue, p.hat.state)
+			}
 		}
 	}
 }

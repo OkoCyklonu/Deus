@@ -3,6 +3,7 @@
 package main
 
 import (
+	"image"
 	"io"
 	"os"
 	"path/filepath"
@@ -169,6 +170,9 @@ func otherAppFullscreen() bool {
 	return r.Left <= m.Left && r.Top <= m.Top && r.Right >= m.Right && r.Bottom >= m.Bottom
 }
 
+// busyFullscreen: the reminder to drink has to wait. A variable, so that tests can change it.
+var busyFullscreen = otherAppFullscreen
+
 // canSetInputArea: yes, so the window always has room for the menu and never changes its size
 // (see "tall" in pet.go). DEUS_SMALL=1 brings back the old small window, for comparing.
 func canSetInputArea() bool { return os.Getenv("DEUS_SMALL") == "" }
@@ -179,17 +183,21 @@ func blinkOnResize() bool { return false }
 // passing: clicks go through our window to whatever is below.
 var passing bool
 
-// setInputArea is called on every tick; y and h in physical pixels of the window. Windows
-// cannot let the clicks through in a part of a window only, so the whole window lets them
-// through as long as the mouse is not over that part.
-func setInputArea(x, y, w, h int) {
-	_, my := ebiten.CursorPosition()
-	// y == 0: the menu is open and the whole window takes clicks
-	want := y > 0 && (my < y || my >= y+h)
+// setInputArea is called on every tick; areas in physical pixels of the window, whole = the
+// menu is open and everything takes clicks. Windows cannot let the clicks through in a part of a
+// window only, so the whole window lets them through as long as the mouse is not over an area.
+func setInputArea(areas []image.Rectangle, whole bool) {
+	want := !whole
+	at := image.Pt(ebiten.CursorPosition())
+	for _, a := range areas {
+		if at.In(a) {
+			want = false
+		}
+	}
 	if want == passing {
 		return
 	}
-	if y > 0 && leftHeld() {
+	if !whole && leftHeld() {
 		return // something is being dragged: the cat, or a thing from the program below
 	}
 	passing = want

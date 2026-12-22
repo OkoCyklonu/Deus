@@ -57,7 +57,7 @@ Wszystkie klatki pochodzą z PixelLab i mają żywy, dymny ogon. Pozy spoczynkow
 
 - **Lewy klik:** macha łapką (budzi, jeśli śpi).
 - **Przeciągnięcie:** lewituje; tam, gdzie się go puści, jest odtąd jego „podłoga”.
-- **Prawy klik:** menu z opcjami Pogłaszcz, Idź spać / Obudź się, Pobaw się, Poczytaj, Przeciągnij się, Tempo (spokojne / zwykłe / żywe / pokaz: jak często kotek zmienia zajęcie; pokaz prezentuje po kolei wszystkie animacje), Większy / Mniejszy (1×–4×), Na dół ekranu, Start z systemem, Zamknij.
+- **Prawy klik:** menu z opcjami Pogłaszcz, Idź spać / Obudź się, Pobaw się, Poczytaj, Przeciągnij się, Tempo (spokojne / zwykłe / żywe / pokaz: jak często kotek zmienia zajęcie; pokaz prezentuje po kolei wszystkie animacje), Picie wody (wł. / wył.: mniej więcej co godzinę pergamin z roślinką przypomina o wodzie), Większy / Mniejszy (1×–4×), Na dół ekranu, Start z systemem, Zamknij.
 - Na Windowsie kotek chowa się, gdy inna aplikacja jest na pełnym ekranie (gra, film).
 - Uruchomiona może być tylko jedna kopia programu naraz.
 

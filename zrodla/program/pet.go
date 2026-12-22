@@ -1,6 +1,7 @@
 package main
 
 import (
+	"image"
 	"image/color"
 	"math"
 	"math/rand"
@@ -104,8 +105,9 @@ type Pet struct {
 	pressSY      float64
 	grabX, grabY float64
 
-	hat  hat       // see czapka.go
-	fire fireworks // see fajerwerki.go
+	hat   hat       // see czapka.go
+	fire  fireworks // see fajerwerki.go
+	water water     // see woda.go
 
 	quit bool
 
@@ -137,6 +139,7 @@ func NewPet() *Pet {
 	p.blink = blinkOnResize()
 	p.gift.load()
 	p.hat.load()
+	p.water.load()
 	p.setState("sit")
 	if p.giftDue() {
 		p.setState("present")
@@ -341,17 +344,49 @@ func (p *Pet) resize() {
 	}
 }
 
-// setInput tells the system which part of the window takes clicks: everything while the
-// menu is open, otherwise only the strip with the cat.
+// setInput tells the system which parts of the window take clicks: everything while the menu
+// is open, otherwise only the cat and the parchment.
 func (p *Pet) setInput() {
-	y0, y1 := 0, p.winH
-	if !p.menu.open {
-		_, oy := p.canvasOrigin()
-		y0 = max(0, min(p.winH, int(oy)))
-		y1 = max(y0, min(p.winH, int(math.Ceil(oy+p.baseH()))))
-	}
 	s := dsf()
-	setInputArea(0, int(float64(y0)*s), int(math.Ceil(float64(p.winW)*s)), int(math.Ceil(float64(y1-y0)*s)))
+	if p.menu.open {
+		w, h := int(math.Ceil(float64(p.winW)*s)), int(math.Ceil(float64(p.winH)*s))
+		setInputArea([]image.Rectangle{image.Rect(0, 0, w, h)}, true)
+		return
+	}
+	areas := p.clickable()
+	for i, r := range areas {
+		f := func(v int) float64 { return float64(v) * s }
+		areas[i] = image.Rect(int(f(r.Min.X)), int(f(r.Min.Y)), int(math.Ceil(f(r.Max.X))), int(math.Ceil(f(r.Max.Y))))
+	}
+	setInputArea(areas, false)
+}
+
+// clickable: where the clicks are for us and not for the program below, DIP of the window.
+func (p *Pet) clickable() (areas []image.Rectangle) {
+	ox, oy := p.canvasOrigin()
+	k := p.scale()
+	add := func(x0, y0, x1, y1 float64) {
+		r := image.Rect(int(ox+x0*k), int(oy+y0*k), int(math.Ceil(ox+x1*k)), int(math.Ceil(oy+y1*k)))
+		if r = r.Intersect(image.Rect(0, 0, p.winW, p.winH)); !r.Empty() {
+			areas = append(areas, r)
+		}
+	}
+	const near = 3 // a little earlier than hitCat, so that a quick click is not lost
+	if p.inBox() {
+		add(CW/2-36-near, CH-60-near, CW/2+36+near, CH)
+	} else {
+		x, y, a := p.spriteRect()
+		top := y
+		if q, ok := p.hatHead(); ok && p.hatWorn() {
+			top = math.Min(y, y+float64(q[1])-20)
+		}
+		add(x-near, top-near, x+float64(a.W)+near, y+float64(a.H)+near)
+	}
+	if w := &p.water; w.visible() && !w.closing {
+		x, y := w.corner()
+		add(x, y, x+paperW, y+float64(w.height()))
+	}
+	return
 }
 
 // ---------- behaviour ----------
@@ -387,6 +422,7 @@ func (p *Pet) shiftArt(n int) {
 	}
 	p.hat.shift(d)
 	p.fire.shift(d)
+	p.water.shift(d)
 }
 
 // sleepLift is how long (s) the sleeping cat takes to float up or to come back down.
@@ -561,6 +597,21 @@ func (p *Pet) edgeAhead() float64 {
 	return p.baseX - x0
 }
 
+// stillGoes is how far (art px, to the right) the canvas will go before the present move ends.
+func (p *Pet) stillGoes() float64 {
+	if p.state == "walk" || p.state == "stop" {
+		return p.dir() * stopArt
+	}
+	a := p.anims[p.anim]
+	d := -float64(a.Out) // see setState
+	if !p.animDone {
+		for f := p.frame; f < len(a.Move); f++ {
+			d += a.Move[f]
+		}
+	}
+	return p.dir() * d
+}
+
 func (p *Pet) walkSpeed() float64 { return walkArt * p.scale() } // DIP per second
 
 // loopStart: the resting animation is at the pose that the transitions start with.
@@ -643,6 +694,9 @@ func (p *Pet) Update() {
 		p.updatePeek(cur)
 	case "drag":
 		p.offY = math.Sin(p.t*3) * 1.5
+		if !p.dragging && len(p.queue) > 0 {
+			p.next() // let go of, but the hat had to go first, see hatWaits
+		}
 	}
 
 	p.animate()
@@ -651,6 +705,7 @@ func (p *Pet) Update() {
 	p.updateHat()
 	p.updateBookMoth()
 	p.updateFire()
+	p.updateWater()
 }
 
 // idle keeps the cat breathing while the menu is open, without changing what it does.
@@ -662,6 +717,7 @@ func (p *Pet) idle() {
 	p.updateLeaf()
 	p.updateHat()
 	p.moveFire()
+	p.updateWater()
 }
 
 func (p *Pet) animate() {
@@ -917,6 +973,11 @@ func (p *Pet) handleInput() {
 		return
 	}
 
+	if inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft) && p.hitWater(mx, my) {
+		p.clickWater()
+		return
+	}
+
 	if inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft) && p.hitCat(mx, my) && p.state != "peek" {
 		p.pressed = true
 		p.dragging = false
@@ -1058,6 +1119,7 @@ func (p *Pet) draw(screen layer) {
 		canvas.DrawImage(img, op)
 	}
 	p.drawHat(canvas, ox, oy, px)
+	p.drawWater(canvas, ox, oy, px)
 	p.drawLeaf(canvas, ox, oy, px)
 
 	for _, q := range p.parts {

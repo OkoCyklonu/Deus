@@ -3,7 +3,9 @@
 package main
 
 import (
+	"image"
 	"os"
+	"slices"
 	"unsafe"
 
 	"github.com/ebitengine/purego"
@@ -19,7 +21,7 @@ type xrect struct {
 
 var shape struct {
 	d, win, root uintptr
-	last         xrect
+	last         []xrect
 	lost         int // ticks without finding the window
 
 	flush      func(d uintptr) int32
@@ -98,10 +100,17 @@ func canSetInputArea() (ok bool) {
 	return true
 }
 
-// setInputArea is called on every tick; x, y, w, h in physical pixels of the window.
-func setInputArea(x, y, w, h int) {
-	r := xrect{int16(x), int16(y), uint16(w), uint16(h)}
-	if shape.d == 0 || (shape.win != 0 && r == shape.last) {
+// setInputArea is called on every tick; areas in physical pixels of the window, whole = the
+// menu is open and everything takes clicks.
+func setInputArea(areas []image.Rectangle, whole bool) {
+	rs := make([]xrect, 0, len(areas)+1)
+	for _, a := range areas {
+		rs = append(rs, xrect{int16(a.Min.X), int16(a.Min.Y), uint16(a.Dx()), uint16(a.Dy())})
+	}
+	if len(rs) == 0 {
+		rs = append(rs, xrect{}) // the cat is off the screen: nothing takes clicks
+	}
+	if shape.d == 0 || (shape.win != 0 && slices.Equal(rs, shape.last)) {
 		return
 	}
 	if shape.win == 0 {
@@ -119,9 +128,9 @@ func setInputArea(x, y, w, h int) {
 		}
 	}
 	const shapeInput, shapeSet = 2, 0
-	shape.rectangles(shape.d, shape.win, shapeInput, 0, 0, &r, 1, shapeSet, 0)
+	shape.rectangles(shape.d, shape.win, shapeInput, 0, 0, &rs[0], int32(len(rs)), shapeSet, 0)
 	shape.flush(shape.d)
-	shape.last = r
+	shape.last = rs
 }
 
 // findOwn looks for the window that belongs to this process, at most depth levels below w.

@@ -56,7 +56,7 @@ func NewMenu(p *Pet) *Menu {
 		top: loadImage("menu_gora.png"), mid: loadImage("menu_srodek.png"), bottom: loadImage("menu_dol.png"),
 		leaf: loadImage("listek.png")}
 	for _, k := range []string{"poglaszcz", "spac", "obudz", "pobaw", "czytaj", "przeciagnij", "wiekszy", "mniejszy",
-		"tempo_0", "tempo_1", "tempo_2", "tempo_3", "nadol", "start_on", "start_off", "zamknij"} {
+		"tempo_0", "tempo_1", "tempo_2", "tempo_3", "nadol", "woda_on", "woda_off", "start_on", "start_off", "zamknij"} {
 		m.icons[k] = loadImage("ico_" + k + ".png")
 		if k != "start_on" && k != "start_off" {
 			m.labels[k] = loadImage("lbl_" + k + ".png")
@@ -87,6 +87,11 @@ func (m *Menu) Open() {
 	m.items = append(m.items, menuItem{label: paceLabel(p.cfg.Pace), keep: true, action: func() {
 		p.setPace((p.cfg.Pace + 1) % len(paces))
 		m.items[tempo].label = paceLabel(p.cfg.Pace)
+	}})
+	drink := len(m.items)
+	m.items = append(m.items, menuItem{label: waterLabel(p.cfg.NoWater), keep: true, action: func() {
+		p.toggleWater()
+		m.items[drink].label = waterLabel(p.cfg.NoWater)
 	}})
 	if p.cfg.Scale < 4 {
 		m.items = append(m.items, menuItem{label: "wiekszy", action: func() { p.setScale(p.cfg.Scale + 1) }})
@@ -125,17 +130,20 @@ func (p *Pet) setScale(s int) {
 	// keep the cat's feet where they are
 	cx := p.baseX + p.baseW()/2
 	p.cfg.Scale = s
-	p.baseX = p.clampX(cx - p.baseW()/2)
-	if p.state == "walk" { // it still needs room to stop
-		p.baseX = p.clampX(p.baseX - p.dir()*math.Max(0, stopArt*p.scale()-p.edgeAhead()))
+	if p.water.up { // there may be no room for it now; it comes back in a moment
+		p.water.drop()
+		p.water.wait = 2
 	}
+	p.baseX = p.clampX(cx - p.baseW()/2)
+	end := p.baseX + p.stillGoes()*p.scale() // it still needs room to finish what it is doing
+	p.baseX = p.clampX(p.baseX + p.clampX(end) - end)
 	p.baseY = p.floorY()
 	p.center()
 	p.cfg.X = p.baseX
 	saveConfig(p.cfg)
 }
 
-const menuMost = 11 // the most items Open can put in the menu
+const menuMost = 12 // the most items Open can put in the menu
 
 func (m *Menu) frameH() int { return m.frameFor(len(m.items)) }
 
