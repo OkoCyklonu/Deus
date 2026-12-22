@@ -53,7 +53,6 @@ func live(t *testing.T, b *brain, hours float64, w around, each func()) map[stri
 		spent[b.state] += d
 		now += d
 		if b.state == "sleep" && len(b.queue) == 0 {
-			b.awake = 0
 			b.plan("stretch", "sit")
 		} else if len(b.queue) == 0 {
 			b.plan(b.choose(w)...)
@@ -90,22 +89,6 @@ func TestCalmCatRestsMoreThanLively(t *testing.T) {
 	}
 	if calm, normal, lively := resting(0), resting(1), resting(2); calm <= normal || normal <= lively {
 		t.Errorf("resting: calm %.2f, normal %.2f, lively %.2f", calm, normal, lively)
-	}
-}
-
-func TestSleepsMoreOftenWhenLongAwake(t *testing.T) {
-	sleeps := func(awake float64) (n int) {
-		b := testBrain(paceNormal, 1)
-		for range 5000 {
-			b.awake, b.lastPick = awake, ""
-			if slices.Contains(b.choose(around{}), "sleep") {
-				n++
-			}
-		}
-		return
-	}
-	if fresh, tired := sleeps(0), sleeps(1000); tired < 3*fresh {
-		t.Errorf("sleep chosen %d times when fresh, %d when tired", fresh, tired)
 	}
 }
 

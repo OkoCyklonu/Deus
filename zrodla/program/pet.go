@@ -618,6 +618,7 @@ func (p *Pet) walkSpeed() float64 { return walkArt * p.scale() } // DIP per seco
 func (p *Pet) loopStart() bool { return p.frame == 0 }
 
 func (p *Pet) Update() {
+	p.night = nightAt(clock())
 	p.tick(dt)
 	cur := p.anims[p.anim]
 
@@ -641,7 +642,6 @@ func (p *Pet) Update() {
 			if len(p.queue) > 0 { // woken up, see do()
 				p.next()
 			} else if p.loopStart() {
-				p.awake = 0
 				p.do("stretch", "sit")
 			}
 		}
@@ -651,9 +651,6 @@ func (p *Pet) Update() {
 			p.baseX = p.clampX(p.baseX + p.dir()*cur.Move[p.frame]/cur.Hold(p.frame)*dt*p.scale())
 		}
 		if p.animDone || p.t > p.dur {
-			if p.state == "wake" {
-				p.awake = 0
-			}
 			p.next()
 		}
 	case "walk":

@@ -23,10 +23,12 @@ type brain struct {
 
 	state    string
 	t, dur   float64  // since the state began; how long it is meant to last
-	awake    float64  // seconds since last sleep
 	queue    []string // states to play next, see plan
 	lastPick string
 	bag      []string // what is left to show, see nextShown
+
+	needs         // see potrzeby.go
+	night float64 // how much of a night it is, the body keeps it up to date, see nightAt
 }
 
 // around is what the brain has to know about the world.
@@ -37,7 +39,9 @@ type around struct {
 }
 
 func newBrain(tempo int) *brain {
-	return &brain{tempo: tempo, dice: rand.New(rand.NewSource(rand.Int63()))}
+	b := &brain{tempo: tempo, dice: rand.New(rand.NewSource(rand.Int63()))}
+	b.needs = needs{b.rnd(0, 0.5), b.rnd(0.2, 0.6), b.rnd(0.2, 0.8), b.rnd(0, 0.6)}
+	return b
 }
 
 func (b *brain) rnd(from, to float64) float64 { return from + b.dice.Float64()*(to-from) }
@@ -45,8 +49,8 @@ func (b *brain) rnd(from, to float64) float64 { return from + b.dice.Float64()*(
 // tick: s seconds have passed.
 func (b *brain) tick(s float64) {
 	b.t += s
-	if b.state != "sleep" {
-		b.awake += s
+	if !b.show() {
+		b.grow(b.state, s/b.pace().rest, b.night)
 	}
 }
 
@@ -55,6 +59,9 @@ func (b *brain) tick(s float64) {
 func (b *brain) begin(s string) {
 	b.queue = nil
 	b.state, b.t, b.dur = s, 0, 60
+	if !b.show() {
+		b.feel(s)
+	}
 	switch s {
 	case "sit":
 		b.dur = b.rest(7, 15)
@@ -71,6 +78,9 @@ func (b *brain) begin(s string) {
 		b.dur = b.rest(6, 12)
 	case "sleep":
 		b.dur = b.rest(45, 100)
+		if !b.show() {
+			b.dur *= 1 + (nightSleep-1)*b.night
+		}
 	case "float":
 		b.dur = b.rest(7, 12)
 	case "peek":
@@ -117,42 +127,33 @@ func (b *brain) choose(w around) []string {
 		}
 		return []string{b.nextShown(w.pounce)}
 	}
-	type opt struct {
-		s string
-		w float64
-	}
-	sleepW := 6.0
-	if b.awake > 240*b.pace().rest {
-		sleepW = 40
-	}
-	pounceW := 5.0
-	if !w.pounce {
-		pounceW = 0
-	}
-	opts := []opt{{"sit", 26}, {"lie", 14}, {"read", 12}, {"back", 6}, {"walk", 20},
-		{"float", 7}, {"peek", 5}, {"stretch", 6}, {"yawn", 5}, {"wash", 12}, {"sleep", sleepW},
-		{"ear", 14}, {"sneeze", 5}, {"butterfly", 7}, {"pounce", pounceW}}
+	opts := b.weights()
 	for i, o := range opts {
-		switch o.s {
+		switch o.state {
 		case "sit", "lie", "read", "back", "sleep", "float":
+		case "pounce":
+			if !w.pounce {
+				opts[i].weight = 0
+			}
+			fallthrough
 		default:
-			opts[i].w *= b.pace().active
+			opts[i].weight *= b.pace().active
 		}
 	}
 	total := 0.0
 	for _, o := range opts {
-		if o.s != b.lastPick {
-			total += o.w
+		if o.state != b.lastPick {
+			total += o.weight
 		}
 	}
 	r := b.dice.Float64() * total
 	for _, o := range opts {
-		if o.s == b.lastPick {
+		if o.state == b.lastPick {
 			continue
 		}
-		if r -= o.w; r <= 0 {
-			b.lastPick = o.s
-			return []string{o.s}
+		if r -= o.weight; r < 0 {
+			b.lastPick = o.state
+			return []string{o.state}
 		}
 	}
 	return []string{"sit"}

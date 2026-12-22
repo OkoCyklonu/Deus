@@ -56,7 +56,11 @@ func TestLife(t *testing.T) {
 					last, since = p.state, n
 				}
 				waiting := p.state == "present" && p.phase == 0 // until it is clicked
-				if s := float64(n-since) * dt; s > 330 && !waiting {
+				limit := 330.0
+				if p.state == "sleep" {
+					limit = 800 // a calm cat at night
+				}
+				if s := float64(n-since) * dt; s > limit && !waiting {
 					t.Fatalf("stuck in %s for %.0f s, queue %v", p.state, s, p.queue)
 				}
 				// a pose may stand a little beyond the edge: the canvas is wider than the cat

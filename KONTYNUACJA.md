@@ -53,7 +53,7 @@ Poprawki przy okazji wody (22.12.2026): kliknięcia przyjmuje tylko kotek (razem
 
 **Etap 2: dusza**
 
-4. **System potrzeb + pory dnia** (tabela niżej). Ziewanie ma zostać także osobną czynnością, tylko częstszą przy senności. Mycie już jest (`myje`).
+4. ✅ **System potrzeb + pory dnia** (`potrzeby.go`, 22.12.2026): senność, nuda, ciekawość i schludność (tabela niżej); **tęsknota dojdzie razem z powitaniem** (punkt 5). Potrzeby rosną z czasem (`grow`), maleją od czynności (`feel`), a `weights` zamienia je na szanse wyboru. Noc (`nightAt`): od 21:00, najgłębsza 23:00–6:00, koniec o 8:00; sen trwa wtedy do 3 razy dłużej. Zmierzone przy zwykłym tempie: w dzień kotek śpi ok. 16% czasu (przed zmianą ok. 28% o każdej porze), w środku nocy ok. 66%; obudzony w nocy zasypia po ok. pół minuty. Podgląd nocy: `DEUS_NIGHT=1`. Potrzeby nie są zapisywane na dysku, po starcie są losowe.
 5. **Przywitanie po powrocie i sen podczas nieobecności.** Czas nieobecności zapisywany na dysku, żeby działało też po wyłączeniu komputera.
 6. **Ulubione miejsce na ekranie**, do którego kotek wraca.
 7. **Odmowa machnięciem ogona** w czasie snu, czasem zamiast budzenia. Sprawdzić, czy wystarczą obecne klatki snu.
@@ -106,6 +106,7 @@ To założenia, jeszcze niesprawdzone w praktyce. Przy pisaniu kotek może wiedz
 |---|---|
 | `main.go` | start, jedna kopia naraz (port 127.0.0.1:47391), opcje okna (przezroczyste, bez ramki, zawsze na wierzchu, bez paska zadań, klasa X11 „Deus”) |
 | `mozg.go` | „mózg”: wybór zajęć, czasy trwania, tempo, kolejka i przejścia między pozami. Testy: `mozg_test.go` |
+| `potrzeby.go` | ukryte potrzeby i pory dnia: co kotek ma ochotę robić. Testy: `potrzeby_test.go` |
 | `pet.go` | ciało: odgrywanie stanów, ruch, okno, rysowanie, przeciąganie, cząsteczki („z”, serduszko) |
 | `motyl.go` | losowy kolor skrzydeł przy każdym motylu (`newMoth`): odcień inny niż poprzednio, nigdy czarny, tułów bez zmian. Przykłady: `pixel-art/probki/kolory_motyla.png` |
 | `lisc.go` | liść przyniesiony w pyszczku: trzyma się głowy, spada jak piórko, znika w dymie (stan `drop`); kliknięty kotek wypuszcza go od razu po zatrzymaniu |
