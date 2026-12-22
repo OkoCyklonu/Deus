@@ -109,7 +109,9 @@ type Pet struct {
 	fire  fireworks // see fajerwerki.go
 	water water     // see woda.go
 
-	company company // see powitanie.go
+	company company   // see powitanie.go
+	window  newWindow // see okno.go
+	turnTo  float64   // the side to turn to when it turns its back next: -1, 1, 0 = any
 
 	quit bool
 
@@ -501,7 +503,12 @@ func (p *Pet) setState(s string) {
 	if strip, ok := stripOf[s]; ok {
 		p.setAnim(strip)
 	}
+	if s != "turnaway" {
+		p.turnTo = 0
+	}
 	switch s {
+	case "turnaway":
+		p.turnRound()
 	case "present":
 		p.startGift()
 	case "read":
@@ -1069,6 +1076,7 @@ func (p *Pet) Tick() error {
 		return nil
 	}
 	p.handleInput()
+	p.updateWindows()
 	if !p.menu.open {
 		p.Update()
 	} else {

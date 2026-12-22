@@ -13,14 +13,17 @@ Folder projektu u Julki: `C:\Users\julka\Desktop\APP\Deus` (Windows). Julka nie 
 - ✅ Program działa na **Windowsie i Mincie** (przetestowane przez Julkę).
 - ✅ Naprawiony błąd zawieszania na Windowsie po kliknięciu (opis niżej, w „Pułapkach”).
 - ⏳ Debian (Mac mini) i Omarchy: nie testowane na prawdziwych komputerach. Sprawdzone namiastki (20.12.2026), opis w „Sprawdzenie bez sprzętu”.
-- ▶️ **Obecny etap: optymalizacja i testy na Windowsie** (punkt 8 niżej). Animacje są gotowe. **Chód jest gotowy** (PixelLab, 8 klatek, wstawiony do programu i sprawdzony na Mincie). **Gotowe są też:** przeciąganie, wstawanie, siadanie, zatrzymywanie się, ziewanie, zasypianie, budzenie i mycie łapki (podgląd: `pixel-art/v7_wszystkie_nowe.gif`). Na prawdziwym Windowsie (20.12.2026): zmierzony i przyspieszony (ok. 18% → 6–11% rdzenia), menu otwiera się i zamyka bez skoku. Do przejścia ręcznie zostały kliknięcia, przeciąganie i rzadkie sytuacje (lista w „Windows – pomiary i poprawki”).
+- ▶️ **Obecny etap: „dusza”** (etap 2 w „Planie następnego update'u”). Gotowe punkty 1–6 i 8, punkt 7 (odmowa pobudki) zawieszony, więc następny jest etap 3. Prezent jest na 6 marca.
+- ⏳ **Do sprawdzenia na prawdziwym Windowsie** (od 22.12.2026 wersje były tylko budowane): czapka (`set DEUS_T1=1`), fajerwerki (`set DEUS_T2=1`; w gotowym programie `DEUS_HAT` i `DEUS_NEWYEAR` nazywają się inaczej, patrz `ukryj.py`), pergamin z wodą i klikanie w niego oraz tuż obok (`set DEUS_WATER=1`), noc (`set DEUS_NIGHT=1`), powitanie (`set DEUS_GREET=9`), powrót do ulubionego miejsca, odwracanie się w stronę nowego okna (`set DEUS_LOOK=1`), przepuszczanie kliknięć obok kotka. Starsza lista jest w „Windows – pomiary i poprawki”.
+- ℹ️ Animacje są gotowe (podgląd: `pixel-art/v7_wszystkie_nowe.gif`), optymalizacja też (Windows 6–11% rdzenia, Linux ok. 4%, pomiar z 20.12.2026).
+- 📌 **Dokumentację uzupełniać przy każdej zmianie** (prośba Julki z 22.12.2026): ten plik, `README.md`, a w `INSTRUKCJA.txt` to, co widzi osoba obdarowana (bez niespodzianek).
 
 ## Najbliższe kroki
 
-**Najpierw: „Plan następnego update'u” niżej** (od punktu 3; punkty 1 i 2 czekają na sprawdzenie na Windowsie). Lista poniżej to wcześniejszy etap.
+**Najpierw: „Plan następnego update'u” niżej** (następny jest etap 3). Lista poniżej to wcześniejszy etap.
 
-1. Poprawki do gotowych animacji (zostało 6 generacji PixelLab, tylko na poprawki; lista animacji jest zamknięta). Metoda: patrz „Metoda PixelLab”. Wspólna poza „stoi”: `pixel-art/stoi-pixellab/stoi_baza.png`. Wszystkie pozy mają już nowe animacje i płynne przejścia.
-   Jeśli klatki przyjdą z innego generatora: wyciąć, zrobić pixel art w tej samej skali i palecie, ułożyć w pasek, dodać do programu, przebudować, wysłać nowe pliki do jej folderu (pendrive + zip).
+1. Poprawki do gotowych animacji (generacje PixelLab: stan w punkcie 7; lista animacji jest zamknięta). Metoda: patrz „Metoda PixelLab”. Wspólna poza „stoi”: `pixel-art/stoi-pixellab/stoi_baza.png`. Wszystkie pozy mają już nowe animacje i płynne przejścia.
+   Jeśli klatki przyjdą z innego generatora: wyciąć, zrobić pixel art w tej samej skali i palecie, ułożyć w pasek, dodać do programu, przebudować, podmienić pliki w `pendrive/Deus/`.
 2. Zebrać od Julki uwagi z testów (tempo, częstotliwość zachowań, ruch ogona) i poprawić w kodzie.
 3. ✅ Kichanie, trzepnięcie uchem, skok i motyl są gotowe (podgląd: `pixel-art/v8_nowe_zabawy.gif`).
 4. ⏸️ **Cząsteczki z ogona: Julka się zastanawia, NIE wstawiać do programu bez jej decyzji.** Są tylko podglądy w `pixel-art/probki/`, robi je `zrodla/grafika/probka_czasteczek.py <plik.gif> [kreski|plomien]`. Aktualna wersja to `plomien_ogona.gif`: pionowe kreseczki 1 px z obu stron ogona zbiegają się w czubek nad końcówką, zawsze za głową, łapkami i tułowiem (`is_body`). Wcześniejsze próby: `dym_z_ogona.gif`, `czasteczki_ogona.gif` (kłębki), `kreseczki_ogona.gif`. Claude poleca ilość „dużo”. Przy wstawianiu trzeba zaznaczyć ogon we wszystkich animacjach (teraz tylko `siedzi` i `idzie`).
@@ -31,7 +34,7 @@ Folder projektu u Julki: `C:\Users\julka\Desktop\APP\Deus` (Windows). Julka nie 
    - ✅ **w programie** (`motyl.go`, ok. co czwarte czytanie, `bookMothChance`; w „pokazie” zawsze): `pomysl_motyl.gif`: motyl w kolorze liścia wylatuje z książki i siada na czubku ucha.
    - ⏸️ **odłożony, Julka na razie rezygnuje, ale pliki mają zostać** (może wróci): `pomysl_usmiech.gif`: „puf”, zostają kocie oczy i szeroki uśmiech z ząbkami (`grin`) i opadający liść, „puf” i kotek jest obok. Rozsypywanie w cząsteczki odrzucone. Chmurka (`Puf`) w stylu obłoczka z kichnięcia.
    - ✅ **w programie** (`prezent.go`, stan `present`): `pomysl_prezent.gif`: **6 marca**, przy każdym uruchomieniu (a gdy kotek już działa, sam zamienia się w prezent po północy), podskakujące pudełko w kolorze liścia; po kliknięciu wyskakuje kotek, motylki, macha łapką, napis „Wszystkiego najlepszego” w stylu run. Pudełko czeka na kliknięcie; po 24 s podskakuje rzadziej. Podgląd w dowolny dzień: `DEUS_STATE=present`. Grafiki i dane (`prezent.png`, `wieczko.png`, `napis.png`, `prezent.json`) robi `probka_pomysly.py zasoby`. W `INSTRUKCJA.txt` celowo nic o tym nie ma, bo to niespodzianka.
-   Generacje PixelLab: zostało 5 z 40 (jedna próba dymu wyszła nieudana, nieużyta). Julka przeznaczyła maks. 2 na prezent i 2 na dym.
+   Generacje PixelLab: zostało 5 z 40 (jedna próba dymu wyszła nieudana, nieużyta). Stan konta z 22.12.2026: 5 z planu próbnego i osobno 14 dziennych; dzienne wchodzą dopiero po zużyciu tamtych pięciu, co noc przybywa 5 (najwyżej do 20). Julka przeznaczyła maks. 2 na prezent i 2 na dym.
 8. ▶️ **Optymalizacja: część wspólna i Linux gotowe (20.12.2026), teraz Windows** (robi to Claude na komputerze z Windowsem; lista niżej, w „Optymalizacja”).
 9. Przed wręczeniem: test na Debianie/Omarchy (reguły Hyprlanda w `pendrive/Deus/Hyprland/` zgodne z dokumentacją, ale nieuruchomione; składnia zależy od wersji Hyprlanda).
 
@@ -56,7 +59,7 @@ Poprawki przy okazji wody (22.12.2026): kliknięcia przyjmuje tylko kotek (razem
 4. ✅ **System potrzeb + pory dnia** (`potrzeby.go`, 22.12.2026): senność, nuda, ciekawość i schludność (tabela niżej); **tęsknota dojdzie razem z powitaniem** (punkt 5). Potrzeby rosną z czasem (`grow`), maleją od czynności (`feel`), a `weights` zamienia je na szanse wyboru. Noc (`nightAt`): od 21:00, najgłębsza 23:00–6:00, koniec o 8:00; sen trwa wtedy do 3 razy dłużej. Zmierzone przy zwykłym tempie: w dzień kotek śpi ok. 16% czasu (przed zmianą ok. 28% o każdej porze), w środku nocy ok. 66%; obudzony w nocy zasypia po ok. pół minuty. Podgląd nocy: `DEUS_NIGHT=1`. Potrzeby nie są zapisywane na dysku, po starcie są losowe.
 5. ✅ **Przywitanie po powrocie i sen podczas nieobecności** (`powitanie.go`, 22.12.2026). Po 30 min: ucho i machanie z serduszkiem; po 8 h: machanie z serduszkami, skok (albo motylek, gdy nie ma miejsca) i drugie machanie, a potem przez kilkanaście minut kotek chętniej macha sam (`lonely`). Gdy przez 5–15 min nikt nie rusza myszy ani klawiatury, kotek coraz bardziej śpi, a przypomnienie o wodzie czeka na powrót. Ostatni ruch (`seen` w `config.json`) zapisywany co 5 min, więc wita też po włączeniu komputera. Powitanie czeka do 10 min na koniec filmu lub zamknięcie menu; działa w każdym tempie, także w „pokazie”. **Skąd wiadomo, że ktoś jest** (`idleTime`; tylko czas od ostatniego ruchu, nigdy który klawisz): Windows `GetLastInputInfo`; X11 licznik `IDLETIME`; Hyprland pytany o kursor i aktywne okno (samego pisania w jednym oknie nie widać); inny Wayland: tylko powitanie po uruchomieniu. Podgląd: `DEUS_GREET=1` albo `DEUS_GREET=9` (godziny). Sprawdzone na X11; Hyprland tylko z udawanym gniazdem, Windows tylko się buduje.
 6. ✅ **Ulubione miejsce na ekranie** (`miejsce.go`, 22.12.2026): kotek pamięta 12 ostatnich miejsc, w których postawiono go myszą (`places` w `config.json`), i lubi to, gdzie bywa stawiany najczęściej; nowsze liczą się mocniej. Wraca tam co drugim spacerem i zwykle przed snem, czasem przed leżeniem i czytaniem (`homeFirst`). Zmierzone: ok. połowa czasu i ponad 80% snu u siebie (bez tego 11–18% czasu). Liczy się tylko miejsce w poziomie. W „pokazie” wyłączone.
-7. **Odmowa machnięciem ogona** w czasie snu, czasem zamiast budzenia. Sprawdzić, czy wystarczą obecne klatki snu.
+7. ⏸️ **Odmowa machnięciem ogona: zawieszona** (decyzja Julki z 22.12.2026). Podgląd rysowany kodem (`zrodla/grafika/probka_ogon.py`, `ogon_odmowa.gif`, `ogon_wersje.gif`) wyszedł średnio, **nie wstawiać do programu**. Wrócić tylko, jeśli na koniec zostanie generacja PixelLab na prawdziwe klatki; jeśli nie, pomysł przepada. Śpiący kotek po kliknięciu zawsze się budzi, jak dotąd.
 8. ✅ **Przypominanie o piciu wody** (`woda.go`, 22.12.2026): co 52–68 min „puf”, zwinięty pergamin z pnączem (wybór Julki), po 1,35 s się rozwija, zwiędła roślinka dostaje kroplę i odżywa. Po 20 s zwija się i znika; kliknięcie zwija od razu, a kotek macha z serduszkiem. Pojawia się tylko, gdy kotek siedzi i nic innego się nie dzieje; czeka też, aż skończy się program na pełnym ekranie (Linux: `busyFullscreen`, na Waylandzie widać tylko okna XWayland). Podgląd: `DEUS_WATER=1` (po 3 s, potem często). Grafiki: `probka_roslinka.py zasoby`. Inne wzory pergaminu: `pixel-art/probki/roslinka_pergaminy.gif`. Sprawdzone na Linuksie, na Windowsie i Hyprlandzie jeszcze nie.
 
 **Etap 3: reakcje na świat** (każdy system robi to inaczej)
@@ -64,10 +67,14 @@ Poprawki przy okazji wody (22.12.2026): kliknięcia przyjmuje tylko kotek (razem
 | | Windows | Debian (X11) | Omarchy (Hyprland) |
 |---|---|---|---|
 | 9. polowanie na nieruchomą mysz, gdy jest na jego wysokości | tak | tak | tak (przez Hyprlanda) |
-| 10. odwracanie się w stronę otwartego okna | tak | tak | tak (zdarzenia Hyprlanda) |
-| 11. podnoszenie ucha przy pisaniu, czasem | tak | tak | nie, Wayland nie pozwala |
+| 10. ✅ odwracanie się w stronę otwartego okna | tak (nieuruchomione) | tak; na Waylandzie tylko okna programów idących przez XWayland | tak (sprawdzone tylko na udawanym Hyprlandzie) |
+| 11. ❌ podnoszenie ucha przy pisaniu | usunięte | usunięte | usunięte |
 
-To założenia, jeszcze niesprawdzone w praktyce. Przy pisaniu kotek może wiedzieć tylko, że naciśnięto jakiś klawisz, **nigdy który**; niczego nie zapisywać.
+**Punkt 11 usunięty** (decyzja Julki z 22.12.2026, po wypróbowaniu): kotek nie reaguje na pisanie i nie pyta systemu o klawiaturę. Trzepie uchem sam z siebie, według potrzeb (`ear` w `potrzeby.go`: częściej, gdy jest ciekawski, rzadziej, gdy senny). **Nie dodawać z powrotem.**
+
+**Punkt 10 jest w programie** (`okno.go`, 22.12.2026; pomysł Julki: siada tyłem, zwrócony w stronę okna albo środka ekranu). Przerywa siedzenie, leżenie, czytanie, spacer i unoszenie się; coś krótkiego najpierw kończy (najwyżej 15 s). Snu nie przerywa, chyba że w tempie „pokaz”. W 35–65% przypadków (im bardziej ciekawy, tym częściej), najwyżej raz na 10 min (Julka: „nie za często”), nie przy pergaminie z wodą. Pierwsza wersja reagowała tylko na siedząco i u Julki (tempo „pokaz”) przegapiała prawie wszystko; pilnuje tego `TestNoticesWindowsInItsOwnLife`. Okno prawie dokładnie nad kotkiem albo w nieznanym miejscu → patrzy w stronę środka ekranu. Przywrócenie okna z paska też się liczy. Nie reaguje na okienka z pytaniami ani kilka okien naraz (zmiana wirtualnego pulpitu). Obrót w stronę wymagającą odbicia zaczyna się od 3. klatki `odwraca` (`turnFrom`), bo pierwsze dwie dałyby lustrzany przeskok. Lista okien co 0,7 s: X11 `_NET_CLIENT_LIST`, Windows `EnumWindows`, Hyprland `j/clients`. Podgląd: `DEUS_LOOK=1` (za każdym razem).
+
+Punkt 9 to założenie, jeszcze niesprawdzone w praktyce.
 
 **Etap 4: nowe rysunki**
 
@@ -80,7 +87,7 @@ To założenia, jeszcze niesprawdzone w praktyce. Przy pisaniu kotek może wiedz
 |---|---|---|---|
 | Senność | z czasem, szybciej wieczorem i w nocy, po bieganiu | sen, drzemka | ziewanie → drzemka → sen; kliknięcie budzi tylko na chwilę |
 | Nuda | gdy długo siedzi i nic się nie dzieje | spacer, polowanie, motylek, czytanie | chodzenie, lewitowanie, polowanie na kursor, zaczepianie |
-| Tęsknota | brak ruchu myszy i klawiatury, najszybciej przy wyłączonym komputerze | kliknięcie, głaskanie, obecność właściciela | powitanie (im dłuższa nieobecność, tym bardziej wylewne), siadanie bliżej środka |
+| Tęsknota (`lonely`) | ustawiana po powrocie według długości nieobecności, także przy wyłączonym komputerze | kliknięcie, machanie, obecność właściciela | powitanie i chętniejsze machanie przez kilkanaście minut |
 | Ciekawość | powoli, zawsze | czytanie, motylek, liść | książka, nadstawianie ucha, patrzenie na nowe okno |
 | Schludność | po śnie, przeciąganiu myszą, kichnięciu | mycie | mycie |
 
@@ -90,7 +97,7 @@ To założenia, jeszcze niesprawdzone w praktyce. Przy pisaniu kotek może wiedz
 - Senność rośnie od 21:00, najmocniej 23:00–6:00.
 - „Tempo” z menu zostaje i przyspiesza lub spowalnia potrzeby; „pokaz” je pomija.
 - Ulubione miejsce wybiera kotek na podstawie tego, gdzie najczęściej się go stawia.
-- Odmowa pobudki: ok. 1 na 4 kliknięcia; drugie kliknięcie z rzędu zawsze budzi.
+- Odmowa pobudki (zawieszona): ok. 1 na 4 kliknięcia; drugie kliknięcie z rzędu zawsze budzi.
 - Powitanie: po 30 min nieobecności krótkie, po 8 h wylewne.
 - Przypomnienie o wodzie: mniej więcej co godzinę (z małą losowością), domyślnie włączone, wyłącznik w menu.
 
@@ -107,6 +114,7 @@ To założenia, jeszcze niesprawdzone w praktyce. Przy pisaniu kotek może wiedz
 | `main.go` | start, jedna kopia naraz (port 127.0.0.1:47391), opcje okna (przezroczyste, bez ramki, zawsze na wierzchu, bez paska zadań, klasa X11 „Deus”) |
 | `mozg.go` | „mózg”: wybór zajęć, czasy trwania, tempo, kolejka i przejścia między pozami. Testy: `mozg_test.go` |
 | `miejsce.go` | ulubione miejsce na ekranie. Testy: `miejsce_test.go` |
+| `okno.go`, `okno_linux.go`, `okno_windows.go` | odwracanie się w stronę nowo otwartego okna. Testy: `okno_test.go`, `okno_linux_test.go` |
 | `powitanie.go` | czy ktoś jest przy komputerze, powitanie po powrocie. Testy: `powitanie_test.go` |
 | `idle_linux.go` | czas od ostatniego ruchu myszy lub klawiatury (X11, Hyprland) |
 | `potrzeby.go` | ukryte potrzeby i pory dnia: co kotek ma ochotę robić. Testy: `potrzeby_test.go` |
@@ -126,7 +134,7 @@ To założenia, jeszcze niesprawdzone w praktyce. Przy pisaniu kotek może wiedz
 | `assets.go` | wczytywanie animacji z `assets/` (wbudowane w plik exe przez `embed`) |
 | `input_linux.go` | która część okna przyjmuje kliknięcia (Linux) |
 | `clicks_linux.go` | kliknięcia na całym ekranie, gdy menu jest otwarte (XInput2); klik poza menu je zamyka. Na Windowsie to samo robi `GetAsyncKeyState` w `platform_windows.go` |
-| `config.go` | `config.json` (skala, wysokość „podłogi”, pozycja x) |
+| `config.go` | `config.json`: skala, wysokość „podłogi”, pozycja x, tempo, ostatni sylwester, ostatni ruch użytkownika, ulubione miejsca, wyłącznik wody |
 | `platform_windows.go` | obszar roboczy (bez paska zadań), autostart (rejestr + kopia do %LOCALAPPDATA%\Deus), wykrywanie pełnego ekranu innej aplikacji |
 | `platform_linux.go` | `_NET_WORKAREA` przez purego/libX11, autostart (`~/.config/autostart/deus.desktop` + kopia do `~/.local/share/deus/deus`) |
 | `zbuduj.sh` | **odtwarza całe środowisko i buduje 3 pliki** (sprawdzone 19.12) |
@@ -226,7 +234,6 @@ Deus/
   KONTYNUACJA.md   ← ten plik
   PROMPTY.md       ← prompty do generatora + zasady
   README.md        ← opis projektu dla ludzi
-  Deus-pendrive.zip
   pendrive/Deus/   ← Windows/Deus.exe, Linux/(deus-x86_64, deus-arm64, uruchom.sh), Hyprland/, INSTRUKCJA.txt
   koncepty/        ← koncepty 1–3 + arkusz 9 póz
   pixel-art/       ← pozy/, animacje/, proby-gpt/, podglądy v1–v4
