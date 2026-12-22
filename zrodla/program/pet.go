@@ -547,6 +547,16 @@ func (p *Pet) pickTarget() {
 		}
 		return int((room/p.scale() - margin - first) / stride)
 	}
+	if p.homing {
+		p.homing = false
+		if far := p.homeAway(); far != 0 {
+			p.flip = far > 0
+			n := int(math.Round((math.Abs(far) - first - stopArt) / stride))
+			n = max(1, min(n, max(1, strides(!p.flip))))
+			p.targetX = p.baseX + p.dir()*(first+float64(n)*stride)*p.scale()
+			return
+		}
+	}
 	left := !p.flip
 	if p.dice.Float64() < 0.3 {
 		left = !left
@@ -567,7 +577,7 @@ func (p *Pet) pickTarget() {
 
 // around tells the brain what it has to know about the world.
 func (p *Pet) around() around {
-	return around{present: p.giftDue(), fire: p.fire.on, pounce: p.roomAhead(pounceArt)}
+	return around{present: p.giftDue(), fire: p.fire.on, pounce: p.roomAhead(pounceArt), away: p.homeAway() != 0}
 }
 
 // pounceArt is the room (art px) needed to stand up, jump and sit down again.
@@ -945,6 +955,22 @@ func (p *Pet) hitCat(dx, dy float64) bool {
 	return false
 }
 
+// putDown: the mouse lets go of the cat after carrying it.
+func (p *Pet) putDown() {
+	_, _, _, y1 := usable()
+	up := y1 - p.baseH() - p.baseY
+	if up < 16 {
+		up = 0
+	}
+	p.cfg.FloorUp = up
+	p.baseX = p.clampX(p.baseX)
+	p.baseY = p.floorY()
+	p.cfg.X = p.baseX
+	p.likePlace()
+	saveConfig(p.cfg)
+	p.do("sit")
+}
+
 func (p *Pet) handleInput() {
 	if p.blank {
 		return
@@ -1000,17 +1026,7 @@ func (p *Pet) handleInput() {
 			p.pressed = false
 			if p.dragging {
 				p.dragging = false
-				_, _, _, y1 := usable()
-				up := y1 - p.baseH() - p.baseY
-				if up < 16 {
-					up = 0
-				}
-				p.cfg.FloorUp = up
-				p.baseX = p.clampX(p.baseX)
-				p.baseY = p.floorY()
-				p.cfg.X = p.baseX
-				saveConfig(p.cfg)
-				p.do("sit")
+				p.putDown()
 			} else {
 				p.click()
 			}

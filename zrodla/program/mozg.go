@@ -25,6 +25,8 @@ type brain struct {
 	t, dur   float64  // since the state began; how long it is meant to last
 	queue    []string // states to play next, see plan
 	lastPick string
+	homing   bool     // the next walk leads to the favourite place
+	there    string   // what it is going to do when it gets there
 	bag      []string // what is left to show, see nextShown
 
 	needs         // see potrzeby.go
@@ -36,6 +38,7 @@ type around struct {
 	present bool // the birthday present is due
 	fire    bool // the fireworks are on
 	pounce  bool // there is room ahead for a jump
+	away    bool // it is not at its favourite place, see miejsce.go
 }
 
 func newBrain(tempo int) *brain {
@@ -112,6 +115,8 @@ func (b *brain) plan(states ...string) {
 
 // choose picks the next activity.
 func (b *brain) choose(w around) []string {
+	there := b.there
+	b.there, b.homing = "", false
 	if w.present { // midnight has just passed
 		return []string{"present"}
 	}
@@ -126,6 +131,9 @@ func (b *brain) choose(w around) []string {
 			return []string{"sit"}
 		}
 		return []string{b.nextShown(w.pounce)}
+	}
+	if there != "" && b.state == "walk" {
+		return []string{there}
 	}
 	opts := b.weights()
 	for i, o := range opts {
@@ -153,6 +161,13 @@ func (b *brain) choose(w around) []string {
 		}
 		if r -= o.weight; r < 0 {
 			b.lastPick = o.state
+			if w.away && b.dice.Float64() < homeFirst[o.state] {
+				b.homing = true
+				if o.state != "walk" {
+					b.there = o.state
+				}
+				return []string{"walk"}
+			}
 			return []string{o.state}
 		}
 	}

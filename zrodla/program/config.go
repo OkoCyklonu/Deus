@@ -19,6 +19,8 @@ type Config struct {
 	NewYear int `json:"new_year,omitempty"`
 	// Seen: when somebody last touched the computer (Unix time), see powitanie.go.
 	Seen int64 `json:"seen,omitempty"`
+	// Places: where the cat was put with the mouse lately, see miejsce.go.
+	Places []float64 `json:"places,omitempty"`
 	// NoWater: the reminder to drink is switched off, see woda.go.
 	NoWater bool `json:"no_water,omitempty"`
 }

@@ -141,8 +141,8 @@ func poke(p *Pet, who *rand.Rand) {
 	case 8:
 		if p.state != "present" {
 			p.setState("drag")
-			p.baseX = p.clampX(who.Float64() * 4000)
-			p.do("sit")
+			p.baseX = who.Float64() * 1400
+			p.putDown()
 		}
 	}
 }

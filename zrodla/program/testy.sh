@@ -10,7 +10,7 @@ trap '[ -n "$X" ] && kill $X 2>/dev/null; rm -rf "$T"' EXIT
 go test -c -o "$T/testy" . || exit 1
 export XDG_CONFIG_HOME="$T/config"
 if [ "$1" = mozg ]; then
-  env -u DISPLAY "$T/testy" -test.v -test.run 'Test(Day|Calm|NoPounce|Show|Plan|Present|Need)'
+  env -u DISPLAY "$T/testy" -test.v -test.run 'Test(Day|Calm|NoPounce|Show|Plan|Present|Need|Place)'
   exit
 fi
 for n in 91 92 93 94 95; do [ -e /tmp/.X11-unix/X$n ] || break; done
