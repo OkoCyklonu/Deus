@@ -56,7 +56,7 @@ shutil.copy(SRC / 'go.mod', DST)
 if (SRC / 'go.sum').exists():
     shutil.copy(SRC / 'go.sum', DST)
 
-note = SRC / '../../pendrive/Deus/DLA_AI.txt'
+note = SRC / '../../pendrive/Deus/Linux/.dla_ai.txt'
 if note.exists():
     t = note.read_text().replace('ł', 'l').replace('Ł', 'L').replace('–', '-')
     t = unicodedata.normalize('NFKD', t).encode('ascii', 'ignore').decode()
