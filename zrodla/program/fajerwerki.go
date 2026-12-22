@@ -152,6 +152,9 @@ func (p *Pet) updateFire() {
 	}
 }
 
+// visible: the show goes on, or its last sparks are still falling.
+func (f *fireworks) visible() bool { return f.on || len(f.rockets)+len(f.sparks) > 0 }
+
 // pace: the shortest and the longest pause between two rockets.
 func (f *fireworks) pace(now time.Time) (a, b float64) {
 	if f.missed {

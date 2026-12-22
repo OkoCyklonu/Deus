@@ -295,7 +295,7 @@ const (
 // windowSize in DIP
 func (p *Pet) windowSize() (w, h int) {
 	w, h = int(p.baseW())+2*p.margin(), int(p.baseH())
-	if (p.state == "present" || p.fire.on) && !p.tall {
+	if (p.state == "present" || p.fire.visible()) && !p.tall {
 		h += giftRoom * p.cfg.Scale
 	}
 	if !p.menu.open && !p.tall {

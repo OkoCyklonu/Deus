@@ -43,6 +43,8 @@ Cel: kotek ma sprawiać wrażenie, że ma „duszę”, a nie być interaktywnym
 1. ✅ **Czapka świąteczna** 6.12 i 24–26.12 (`czapka.go`, 22.12.2026). Duża czerwona, wybrana przez Julkę; przy kichnięciu spada i wraca w dymie. Sprawdzona na Linuksie (Xvfb), na Windowsie jeszcze nie.
 2. ✅ **Sylwester** (`fajerwerki.go`, 22.12.2026): od 23:55 do 0:10 fajerwerki nad kotkiem, który siedzi tyłem i je ogląda (decyzja Julki); o północy salwa, a kotek odwraca się i macha z serduszkiem. Jeśli kotek był wtedy wyłączony, przy pierwszym włączeniu 1 stycznia zaczyna od minuty fajerwerków, raz w roku (`new_year` w `config.json`). Podgląd: `pixel-art/probki/sylwester.gif`. Na Windowsie jeszcze niesprawdzone.
 
+Poprawki z 22.12.2026: `uruchom.sh` podmienia kotka także wtedy, gdy stary działa (zamyka go i uruchamia nowego; wcześniej po cichu zostawała stara wersja); na Hyprlandzie okno zostaje wysokie, aż zgasną ostatnie iskry (`fireworks.visible`). Testy: `sh zrodla/program/uruchom_test.sh`, a testy Go (`*_test.go`) uruchamia się w kopii po `zbuduj.sh`, poleceniem `go test .` z tymi samymi zmiennymi co w skrypcie; potrzebny jest ekran X (np. Xephyr) i osobny `XDG_CONFIG_HOME`. Pliki na pendrivie zbudowane Go 1.27.5.
+
 **Etap 1: fundament**
 
 3. **Testy** i oddzielenie „mózgu” kotka od rysowania, żeby dało się np. zasymulować dobę w sekundę i sprawdzić, czy wieczorem częściej śpi.
@@ -81,6 +83,14 @@ To założenia, jeszcze niesprawdzone w praktyce. Przy pisaniu kotek może wiedz
 | Schludność | po śnie, przeciąganiu myszą, kichnięciu | mycie | mycie |
 
 **Zaufanie pomijamy** (decyzja Julki).
+
+**Ustalenia do etapu 2 (22.12.2026, zaakceptowane):**
+- Senność rośnie od 21:00, najmocniej 23:00–6:00.
+- „Tempo” z menu zostaje i przyspiesza lub spowalnia potrzeby; „pokaz” je pomija.
+- Ulubione miejsce wybiera kotek na podstawie tego, gdzie najczęściej się go stawia.
+- Odmowa pobudki: ok. 1 na 4 kliknięcia; drugie kliknięcie z rzędu zawsze budzi.
+- Powitanie: po 30 min nieobecności krótkie, po 8 h wylewne.
+- Przypomnienie o wodzie: mniej więcej co godzinę (z małą losowością), domyślnie włączone, wyłącznik w menu.
 
 **Przebudowa silnika pod DirectX: nie teraz.** Pomogłaby tylko na Windowsie, a osoba obdarowana ma Debiana i Omarchy.
 

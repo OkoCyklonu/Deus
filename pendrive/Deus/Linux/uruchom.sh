@@ -13,9 +13,34 @@ case "$(uname -m)" in
 esac
 
 DEST="$HOME/.local/share/deus"
-mkdir -p "$DEST"
-cp "$DIR/$BIN" "$DEST/deus"
-chmod +x "$DEST/deus"
+
+# Działającego programu nie da się nadpisać, więc nowy plik powstaje obok i zastępuje stary.
+if ! { mkdir -p "$DEST" && cp "$DIR/$BIN" "$DEST/deus.new" && chmod +x "$DEST/deus.new"; }; then
+  rm -f "$DEST/deus.new"
+  echo "Nie udało się skopiować kotka do $DEST"
+  exit 1
+fi
+
+# Kotek może być tylko jeden: poprzedni z tego folderu musi się zamknąć, zanim ruszy nowy.
+STARE=""
+for p in /proc/[0-9]*; do
+  case "$(readlink "$p/exe" 2>/dev/null)" in
+    "$DEST/deus"|"$DEST/deus (deleted)") STARE="$STARE ${p#/proc/}" ;;
+  esac
+done
+if ! mv -f "$DEST/deus.new" "$DEST/deus"; then
+  rm -f "$DEST/deus.new"
+  echo "Nie udało się zainstalować kotka w $DEST"
+  exit 1
+fi
+if [ -n "$STARE" ]; then
+  echo "Zamykam poprzedniego kotka…"
+  kill $STARE 2>/dev/null
+  for i in 1 2 3 4 5 6 7 8 9 10; do
+    kill -0 $STARE 2>/dev/null || break
+    sleep 0.2
+  done
+fi
 
 echo "Kotek zainstalowany w $DEST/deus"
 echo "Uruchamiam…  (żeby zamknąć: prawy klik na kotku -> Zamknij)"
