@@ -220,7 +220,7 @@ func (p *Pet) updateHat() {
 		}
 	}
 	if h.state == hatNone {
-		if p.state == "sit" && p.t > hatDelay && len(p.queue) == 0 && (hatTest || isHatDay(time.Now())) {
+		if p.state == "sit" && p.t > hatDelay && len(p.queue) == 0 && (hatTest || isHatDay(clock())) {
 			p.hatPuffHead()
 			h.set(hatComing)
 			h.tip, h.v, h.known = 0, 0, false
@@ -241,7 +241,7 @@ func (p *Pet) updateHat() {
 			h.set(hatOn)
 		}
 	case hatOn:
-		if !hatTest && !isHatDay(time.Now()) { // midnight has just passed
+		if !hatTest && !isHatDay(clock()) { // midnight has just passed
 			p.hatPuffHead()
 			h.set(hatGoing)
 		}

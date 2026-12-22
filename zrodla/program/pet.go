@@ -108,7 +108,8 @@ type Pet struct {
 	pressSY      float64
 	grabX, grabY float64
 
-	hat hat // see czapka.go
+	hat  hat       // see czapka.go
+	fire fireworks // see fajerwerki.go
 
 	quit bool
 
@@ -294,7 +295,7 @@ const (
 // windowSize in DIP
 func (p *Pet) windowSize() (w, h int) {
 	w, h = int(p.baseW())+2*p.margin(), int(p.baseH())
-	if p.state == "present" && !p.tall {
+	if (p.state == "present" || p.fire.on) && !p.tall {
 		h += giftRoom * p.cfg.Scale
 	}
 	if !p.menu.open && !p.tall {
@@ -388,6 +389,7 @@ func (p *Pet) shiftArt(n int) {
 		p.parts[i].x -= d // hearts and smoke stay where they are, too
 	}
 	p.hat.shift(d)
+	p.fire.shift(d)
 }
 
 // ---- postures and transitions
@@ -424,7 +426,7 @@ func posture(state string) int {
 		return lying
 	case "read":
 		return reading
-	case "back":
+	case "back", "watch":
 		return backwards
 	case "float", "drag":
 		return floating
@@ -566,6 +568,9 @@ func (p *Pet) setState(s string) {
 		if p.bookMoth { // one loop of the animation (1.6 s) may pass before it starts
 			p.dur = math.Max(p.dur, bookMothFrom+1.6+bookMothTime+haloOut+0.5)
 		}
+	case "watch":
+		p.setAnim("tylem") // looks at the fireworks
+		p.dur = rnd(9, 18)
 	case "back":
 		p.setAnim("tylem")
 		p.dur = p.rest(6, 12)
@@ -739,6 +744,10 @@ func (p *Pet) pickNext() {
 		p.do("present")
 		return
 	}
+	if p.fire.on {
+		p.watchNext()
+		return
+	}
 	if p.show() {
 		if p.state != "sit" {
 			p.do("sit")
@@ -823,7 +832,7 @@ func (p *Pet) Update() {
 	cur := p.anims[p.anim]
 
 	switch p.state {
-	case "sit", "lie", "read", "back":
+	case "sit", "lie", "read", "back", "watch":
 		if p.t > p.dur && (p.loopStart() || p.hat.leaving()) {
 			p.next()
 		}
@@ -901,6 +910,7 @@ func (p *Pet) Update() {
 	p.updateLeaf()
 	p.updateHat()
 	p.updateBookMoth()
+	p.updateFire()
 }
 
 // idle keeps the cat breathing while the menu is open, without changing what it does.
@@ -911,6 +921,7 @@ func (p *Pet) idle() {
 	p.moveParts()
 	p.updateLeaf()
 	p.updateHat()
+	p.moveFire()
 }
 
 func (p *Pet) animate() {
@@ -1218,7 +1229,11 @@ func (p *Pet) click() {
 		}
 	}
 	p.heartDue = true // the heart comes with the wave itself, after any way back to sitting
-	p.do("wave", "sit")
+	if p.fire.on {
+		p.do("wave", "watch")
+	} else {
+		p.do("wave", "sit")
+	}
 }
 
 // ---------- ebiten.Game ----------
@@ -1286,6 +1301,7 @@ func (p *Pet) draw(screen layer) {
 	if p.state == "peek" {
 		canvas.clip = screenRect(ox, oy, CW*px, CH*px)
 	}
+	p.drawFire(canvas, ox, oy, px)
 	if p.inBox() {
 		p.drawBox(canvas, ox, oy, px)
 	} else if p.haloLit() > 0 {

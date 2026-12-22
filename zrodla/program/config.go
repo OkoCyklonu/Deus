@@ -15,6 +15,8 @@ type Config struct {
 	X float64 `json:"x"`
 	// Pace: how often the cat changes what it does, index into paces.
 	Pace int `json:"pace"`
+	// NewYear: the last New Year the cat has seen fireworks for.
+	NewYear int `json:"new_year,omitempty"`
 }
 
 func configPath() string {

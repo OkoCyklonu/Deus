@@ -75,13 +75,13 @@ func isBirthday(t time.Time) bool { return t.Month() == birthMonth && t.Day() ==
 
 // giftDue: it is the day, and this run has not given the present yet.
 func (p *Pet) giftDue() bool {
-	now := time.Now()
+	now := clock()
 	return isBirthday(now) && p.gift.year != now.Year()
 }
 
 // startGift is called by setState.
 func (p *Pet) startGift() {
-	p.gift.year = time.Now().Year()
+	p.gift.year = clock().Year()
 	p.gift.fromCat = p.placed // false when the program has just started
 	p.gift.wordsDone = false
 	p.flip = false

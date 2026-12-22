@@ -17,7 +17,7 @@ Folder projektu u Julki: `C:\Users\julka\Desktop\APP\Deus` (Windows). Julka nie 
 
 ## Najbliższe kroki
 
-**Najpierw: „Plan następnego update'u” niżej** (od punktu 2, sylwester). Lista poniżej to wcześniejszy etap.
+**Najpierw: „Plan następnego update'u” niżej** (od punktu 3; punkty 1 i 2 czekają na sprawdzenie na Windowsie). Lista poniżej to wcześniejszy etap.
 
 1. Poprawki do gotowych animacji (zostało 6 generacji PixelLab, tylko na poprawki; lista animacji jest zamknięta). Metoda: patrz „Metoda PixelLab”. Wspólna poza „stoi”: `pixel-art/stoi-pixellab/stoi_baza.png`. Wszystkie pozy mają już nowe animacje i płynne przejścia.
    Jeśli klatki przyjdą z innego generatora: wyciąć, zrobić pixel art w tej samej skali i palecie, ułożyć w pasek, dodać do programu, przebudować, wysłać nowe pliki do jej folderu (pendrive + zip).
@@ -41,7 +41,7 @@ Cel: kotek ma sprawiać wrażenie, że ma „duszę”, a nie być interaktywnym
 
 **Etap 0: kalendarz (pilne)**
 1. ✅ **Czapka świąteczna** 6.12 i 24–26.12 (`czapka.go`, 22.12.2026). Duża czerwona, wybrana przez Julkę; przy kichnięciu spada i wraca w dymie. Sprawdzona na Linuksie (Xvfb), na Windowsie jeszcze nie.
-2. ▶️ **Sylwester.** Wygląd do ustalenia z Julką. Propozycja Claude'a: od 23:55 do 0:15 małe pixelowe fajerwerki nad kotkiem, a on siedzi i je ogląda (nowe tylko fajerwerki). Najpierw wizualizacja.
+2. ✅ **Sylwester** (`fajerwerki.go`, 22.12.2026): od 23:55 do 0:10 fajerwerki nad kotkiem, który siedzi tyłem i je ogląda (decyzja Julki); o północy salwa, a kotek odwraca się i macha z serduszkiem. Jeśli kotek był wtedy wyłączony, przy pierwszym włączeniu 1 stycznia zaczyna od minuty fajerwerków, raz w roku (`new_year` w `config.json`). Podgląd: `pixel-art/probki/sylwester.gif`. Na Windowsie jeszcze niesprawdzone.
 
 **Etap 1: fundament**
 
@@ -98,6 +98,7 @@ To założenia, jeszcze niesprawdzone w praktyce. Przy pisaniu kotek może wiedz
 | `lisc.go` | liść przyniesiony w pyszczku: trzyma się głowy, spada jak piórko, znika w dymie (stan `drop`); kliknięty kotek wypuszcza go od razu po zatrzymaniu |
 | `prezent.go` | urodzinowy prezent: pudełko, wyskakujący kotek, motylki, napis, rysunkowy „puf”. Na Hyprlandzie i bez kompozytora okno jest wtedy wyższe o `giftRoom` |
 | `czapka.go` | czapka świąteczna **6.12 i 24–26.12** (podgląd w dowolny dzień: `DEUS_HAT=1`). Tylko przy siedzeniu, machaniu, ziewaniu, myciu, trzepnięciu uchem, motylku i kichaniu (`hatFits`); przed każdą inną czynnością znika w dymie (`hatWaits` wstrzymuje `next`), także przed czytaniem. Kichnięcie ją zdmuchuje, ląduje przed kotkiem i wraca. Stożek rysowany za kotkiem, futerko przed nim. Położenie głowy w każdej klatce, rysunek i dym: `probka_czapka.py zasoby`; **nowa siedząca animacja musi dostać tam swoje położenia** (`anchors`). W `INSTRUKCJA.txt` celowo nic, to niespodzianka |
+| `fajerwerki.go` | sylwester: stan `watch` (paski „tylem”, przejścia jak dla `back`), rakiety i iskry liczone w kodzie, tempo w `pace`. Pokaz ma być w oddali, przed oczami kotka: rakiety wylatują zza jego pleców (`fireHorizon`) i rozkładają się wokół głowy, dalsze są mniejsze i niżej (`launch`). Testy: `DEUS_NEWYEAR=1` = minuta od razu, `DEUS_NOW="2026-12-31 23:59:30"` ustawia zegar dla wszystkich okazji (także czapki i prezentu) i nic wtedy nie zapisuje |
 | `obraz.go` | oszczędzanie: rysowanie tylko przy zmianach i rytm pętli (patrz „Optymalizacja”) |
 | `aureola.go` | pierścień run nad czytającym kotkiem, rysowany w dwóch warstwach (za i przed kotkiem) |
 | `deseczki.go` | deseczki z runami na ramce menu i ich świecenie |
