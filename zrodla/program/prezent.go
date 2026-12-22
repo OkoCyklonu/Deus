@@ -307,13 +307,23 @@ var puffTones = []struct {
 
 // drawPuff draws puff n around (the middle of the box, y), s seconds after it began.
 func (p *Pet) drawPuff(put func(im *ebiten.Image, x, y, kx, ky, alpha float64), n int, y, s float64) {
+	if paintPuff(p.gift.smoke, p.gift.Puffs[n], giftX, y, smokeX, smokeY, s) {
+		put(p.gift.smoke, smokeX, smokeY, 1, 1, puffAlpha(s))
+	}
+}
+
+func puffAlpha(s float64) float64 { return 1 - 0.8*smooth((s-0.45)/0.65) }
+
+// paintPuff paints the smoke around (cx, cy) into im, whose corner is at (x0, y0) of the canvas,
+// s seconds after it began; false when there is none.
+func paintPuff(im *ebiten.Image, puff [][8]float64, cx, cy, x0, y0, s float64) bool {
 	if s < 0 || s >= puffLife {
-		return
+		return false
 	}
 	pop := 1 - math.Pow(1-clamp01((s+0.05)/0.16), 3) // there almost at once
 	pop += 0.07 * math.Sin(clamp01((s-0.1)/0.2)*math.Pi)
 	var balls [][3]float64
-	for _, b := range p.gift.Puffs[n] {
+	for _, b := range puff {
 		dx, dy, r, life, up, ph, ex, ey := b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7]
 		if s >= life {
 			continue
@@ -322,28 +332,29 @@ func (p *Pet) drawPuff(put func(im *ebiten.Image, x, y, kx, ky, alpha float64), 
 		far := pop * (1 + 0.75*(1-(1-u)*(1-u)))
 		shrink := pop * (1 - 0.55*u)
 		if r *= pop * (1 - math.Pow(u, 1.9)); r > 0.7 {
-			balls = append(balls, [3]float64{giftX + dx*far + ex*shrink + math.Sin(ph+s*4)*2*u,
-				math.Min(y+dy*far+ey*shrink, giftFloor-r*0.55) - up*math.Pow(u, 1.5), r})
+			balls = append(balls, [3]float64{cx + dx*far + ex*shrink + math.Sin(ph+s*4)*2*u,
+				math.Min(cy+dy*far+ey*shrink, giftFloor-r*0.55) - up*math.Pow(u, 1.5), r})
 		}
 	}
-	pix := make([]byte, 4*smokeW*smokeH)
+	w, h := im.Bounds().Dx(), im.Bounds().Dy()
+	pix := make([]byte, 4*w*h)
 	for _, t := range puffTones {
 		for _, b := range balls {
 			r := b[2] * t.k
 			if r < 0.8 {
 				continue
 			}
-			x, y := b[0]-b[2]*t.off*0.8-smokeX, b[1]-b[2]*t.off-smokeY
-			for v := max(0, int(math.Ceil(y-r))); v <= min(giftFloor-1-smokeY, int(math.Floor(y+r))); v++ {
-				w := math.Sqrt(math.Max(0, r*r-(float64(v)-y)*(float64(v)-y)))
-				for h := max(0, int(math.Ceil(x-w))); h <= min(smokeW-1, int(math.Floor(x+w))); h++ {
-					i := 4 * (v*smokeW + h)
+			x, y := b[0]-b[2]*t.off*0.8-x0, b[1]-b[2]*t.off-y0
+			for v := max(0, int(math.Ceil(y-r))); v <= min(h-1, int(giftFloor-1-y0), int(math.Floor(y+r))); v++ {
+				half := math.Sqrt(math.Max(0, r*r-(float64(v)-y)*(float64(v)-y)))
+				for u := max(0, int(math.Ceil(x-half))); u <= min(w-1, int(math.Floor(x+half))); u++ {
+					i := 4 * (v*w + u)
 					pix[i], pix[i+1], pix[i+2], pix[i+3] = t.col.R, t.col.G, t.col.B, 255
 				}
 			}
 		}
 	}
-	p.gift.smoke.WritePixels(pix)
+	im.WritePixels(pix)
 	repainted++
-	put(p.gift.smoke, smokeX, smokeY, 1, 1, 1-0.8*smooth((s-0.45)/0.65))
+	return true
 }

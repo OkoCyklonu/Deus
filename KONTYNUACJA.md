@@ -8,7 +8,7 @@ Ten plik jest dla Claude'a w nowym czacie. Julka może po prostu napisać: „pr
 
 Folder projektu u Julki: `C:\Users\julka\Desktop\APP\Deus` (Windows). Julka nie umie rysować; grafiki generuje w ChatGPT (testuje też PixelLab, Retro Diffusion, Ludo.ai). Rozmawiamy po polsku.
 
-## Stan na 20.12.2026
+## Stan na 22.12.2026
 
 - ✅ Program działa na **Windowsie i Mincie** (przetestowane przez Julkę).
 - ✅ Naprawiony błąd zawieszania na Windowsie po kliknięciu (opis niżej, w „Pułapkach”).
@@ -16,6 +16,8 @@ Folder projektu u Julki: `C:\Users\julka\Desktop\APP\Deus` (Windows). Julka nie 
 - ▶️ **Obecny etap: optymalizacja i testy na Windowsie** (punkt 8 niżej). Animacje są gotowe. **Chód jest gotowy** (PixelLab, 8 klatek, wstawiony do programu i sprawdzony na Mincie). **Gotowe są też:** przeciąganie, wstawanie, siadanie, zatrzymywanie się, ziewanie, zasypianie, budzenie i mycie łapki (podgląd: `pixel-art/v7_wszystkie_nowe.gif`). Na prawdziwym Windowsie (20.12.2026): zmierzony i przyspieszony (ok. 18% → 6–11% rdzenia), menu otwiera się i zamyka bez skoku. Do przejścia ręcznie zostały kliknięcia, przeciąganie i rzadkie sytuacje (lista w „Windows – pomiary i poprawki”).
 
 ## Najbliższe kroki
+
+**Najpierw: „Plan następnego update'u” niżej** (od punktu 2, sylwester). Lista poniżej to wcześniejszy etap.
 
 1. Poprawki do gotowych animacji (zostało 6 generacji PixelLab, tylko na poprawki; lista animacji jest zamknięta). Metoda: patrz „Metoda PixelLab”. Wspólna poza „stoi”: `pixel-art/stoi-pixellab/stoi_baza.png`. Wszystkie pozy mają już nowe animacje i płynne przejścia.
    Jeśli klatki przyjdą z innego generatora: wyciąć, zrobić pixel art w tej samej skali i palecie, ułożyć w pasek, dodać do programu, przebudować, wysłać nowe pliki do jej folderu (pendrive + zip).
@@ -33,6 +35,57 @@ Folder projektu u Julki: `C:\Users\julka\Desktop\APP\Deus` (Windows). Julka nie 
 8. ▶️ **Optymalizacja: część wspólna i Linux gotowe (20.12.2026), teraz Windows** (robi to Claude na komputerze z Windowsem; lista niżej, w „Optymalizacja”).
 9. Przed wręczeniem: test na Debianie/Omarchy (reguły Hyprlanda w `pendrive/Deus/Hyprland/` zgodne z dokumentacją, ale nieuruchomione; składnia zależy od wersji Hyprlanda).
 
+## Plan następnego update'u (ustalony z Julką 22.12.2026)
+
+Cel: kotek ma sprawiać wrażenie, że ma „duszę”, a nie być interaktywnym programem. Zachowanie ma wynikać z tego, co dzieje się w środku i co kotek pamięta, a nie z samego losowania. Reaguje **czasem i po swojemu**, nie na wszystko. Prezent 6 marca to termin nieruszalny: etapy 0–2 mają być gotowe i sprawdzone wyraźnie przed nim, reszta to bonus. Niespodzianki (daty, czapka, sylwester, prezent) nie trafiają do `INSTRUKCJA.txt`.
+
+**Etap 0: kalendarz (pilne)**
+1. ✅ **Czapka świąteczna** 6.12 i 24–26.12 (`czapka.go`, 22.12.2026). Duża czerwona, wybrana przez Julkę; przy kichnięciu spada i wraca w dymie. Sprawdzona na Linuksie (Xvfb), na Windowsie jeszcze nie.
+2. ▶️ **Sylwester.** Wygląd do ustalenia z Julką. Propozycja Claude'a: od 23:55 do 0:15 małe pixelowe fajerwerki nad kotkiem, a on siedzi i je ogląda (nowe tylko fajerwerki). Najpierw wizualizacja.
+
+**Etap 1: fundament**
+
+3. **Testy** i oddzielenie „mózgu” kotka od rysowania, żeby dało się np. zasymulować dobę w sekundę i sprawdzić, czy wieczorem częściej śpi.
+
+**Etap 2: dusza**
+
+4. **System potrzeb + pory dnia** (tabela niżej). Ziewanie ma zostać także osobną czynnością, tylko częstszą przy senności. Mycie już jest (`myje`).
+5. **Przywitanie po powrocie i sen podczas nieobecności.** Czas nieobecności zapisywany na dysku, żeby działało też po wyłączeniu komputera.
+6. **Ulubione miejsce na ekranie**, do którego kotek wraca.
+7. **Odmowa machnięciem ogona** w czasie snu, czasem zamiast budzenia. Sprawdzić, czy wystarczą obecne klatki snu.
+8. **Przypominanie o piciu wody**: karteczka co jakiś czas, z wyłącznikiem i odstępem w menu. Niezależne od reszty, można zrobić wcześniej.
+
+**Etap 3: reakcje na świat** (każdy system robi to inaczej)
+
+| | Windows | Debian (X11) | Omarchy (Hyprland) |
+|---|---|---|---|
+| 9. polowanie na nieruchomą mysz, gdy jest na jego wysokości | tak | tak | tak (przez Hyprlanda) |
+| 10. odwracanie się w stronę otwartego okna | tak | tak | tak (zdarzenia Hyprlanda) |
+| 11. podnoszenie ucha przy pisaniu, czasem | tak | tak | nie, Wayland nie pozwala |
+
+To założenia, jeszcze niesprawdzone w praktyce. Przy pisaniu kotek może wiedzieć tylko, że naciśnięto jakiś klawisz, **nigdy który**; niczego nie zapisywać.
+
+**Etap 4: nowe rysunki**
+
+12. **Głaskanie** (może): położone uszy, zamknięte oczy, zadowolony pyszczek, nadstawianie się. Wymaga nowej animacji.
+13. **Kłębek wyciągany z menu** i zabawa nim (bieganie i skok już są).
+
+**System potrzeb.** Każda potrzeba to ukryta liczba 0–1, zmienia się powoli (minuty). Najsilniejsza wybiera rodzaj czynności, zostaje odrobina losowości. Liczb nigdy nie pokazujemy, nastrój wynika z nich.
+
+| Potrzeba | Rośnie | Maleje | Prowadzi do |
+|---|---|---|---|
+| Senność | z czasem, szybciej wieczorem i w nocy, po bieganiu | sen, drzemka | ziewanie → drzemka → sen; kliknięcie budzi tylko na chwilę |
+| Nuda | gdy długo siedzi i nic się nie dzieje | spacer, polowanie, motylek, czytanie | chodzenie, lewitowanie, polowanie na kursor, zaczepianie |
+| Tęsknota | brak ruchu myszy i klawiatury, najszybciej przy wyłączonym komputerze | kliknięcie, głaskanie, obecność właściciela | powitanie (im dłuższa nieobecność, tym bardziej wylewne), siadanie bliżej środka |
+| Ciekawość | powoli, zawsze | czytanie, motylek, liść | książka, nadstawianie ucha, patrzenie na nowe okno |
+| Schludność | po śnie, przeciąganiu myszą, kichnięciu | mycie | mycie |
+
+**Zaufanie pomijamy** (decyzja Julki).
+
+**Przebudowa silnika pod DirectX: nie teraz.** Pomogłaby tylko na Windowsie, a osoba obdarowana ma Debiana i Omarchy.
+
+**Luźne pomysły na później, bez decyzji:** zerkanie w stronę kursora (nowe klatki głowy), dym zdradzający nastrój, książka, która ma koniec i po niej następna, rzadkie niespodzianki raz na tydzień lub miesiąc, własne notatki na godzinę, ustawienia w menu (cisza nocna), ciche dźwięki z wyłącznikiem, automatyczne budowanie na GitHubie (Actions), chodzenie po krawędziach okien i między monitorami.
+
 ## Jak to jest zbudowane
 
 **Program:** Go + Ebitengine v2.10.7, kod w `zrodla/program/`:
@@ -44,6 +97,7 @@ Folder projektu u Julki: `C:\Users\julka\Desktop\APP\Deus` (Windows). Julka nie 
 | `motyl.go` | losowy kolor skrzydeł przy każdym motylu (`newMoth`): odcień inny niż poprzednio, nigdy czarny, tułów bez zmian. Przykłady: `pixel-art/probki/kolory_motyla.png` |
 | `lisc.go` | liść przyniesiony w pyszczku: trzyma się głowy, spada jak piórko, znika w dymie (stan `drop`); kliknięty kotek wypuszcza go od razu po zatrzymaniu |
 | `prezent.go` | urodzinowy prezent: pudełko, wyskakujący kotek, motylki, napis, rysunkowy „puf”. Na Hyprlandzie i bez kompozytora okno jest wtedy wyższe o `giftRoom` |
+| `czapka.go` | czapka świąteczna **6.12 i 24–26.12** (podgląd w dowolny dzień: `DEUS_HAT=1`). Tylko przy siedzeniu, machaniu, ziewaniu, myciu, trzepnięciu uchem, motylku i kichaniu (`hatFits`); przed każdą inną czynnością znika w dymie (`hatWaits` wstrzymuje `next`), także przed czytaniem. Kichnięcie ją zdmuchuje, ląduje przed kotkiem i wraca. Stożek rysowany za kotkiem, futerko przed nim. Położenie głowy w każdej klatce, rysunek i dym: `probka_czapka.py zasoby`; **nowa siedząca animacja musi dostać tam swoje położenia** (`anchors`). W `INSTRUKCJA.txt` celowo nic, to niespodzianka |
 | `obraz.go` | oszczędzanie: rysowanie tylko przy zmianach i rytm pętli (patrz „Optymalizacja”) |
 | `aureola.go` | pierścień run nad czytającym kotkiem, rysowany w dwóch warstwach (za i przed kotkiem) |
 | `deseczki.go` | deseczki z runami na ramce menu i ich świecenie |

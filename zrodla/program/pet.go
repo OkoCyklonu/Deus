@@ -108,6 +108,8 @@ type Pet struct {
 	pressSY      float64
 	grabX, grabY float64
 
+	hat hat // see czapka.go
+
 	quit bool
 
 	pic  picture // see obraz.go
@@ -136,6 +138,7 @@ func NewPet() *Pet {
 	p.tall = canSetInputArea()
 	p.blink = blinkOnResize()
 	p.gift.load()
+	p.hat.load()
 	p.setState("sit")
 	if p.giftDue() {
 		p.setState("present")
@@ -384,6 +387,7 @@ func (p *Pet) shiftArt(n int) {
 	for i := range p.parts {
 		p.parts[i].x -= d // hearts and smoke stay where they are, too
 	}
+	p.hat.shift(d)
 }
 
 // ---- postures and transitions
@@ -505,10 +509,18 @@ func (p *Pet) do(states ...string) {
 // next starts the next queued state, or picks a new activity.
 func (p *Pet) next() {
 	if len(p.queue) == 0 {
+		if p.hat.state == hatOff && !p.hat.leave {
+			p.setState("sit") // watches the hat that was blown off
+			p.dur = math.Max(p.dur, hatLie+1)
+			return
+		}
 		p.pickNext()
 		return
 	}
 	s, rest := p.queue[0], p.queue[1:]
+	if p.hatWaits(s) {
+		return
+	}
 	due := p.heartDue
 	p.setState(s)
 	p.queue = rest
@@ -812,7 +824,7 @@ func (p *Pet) Update() {
 
 	switch p.state {
 	case "sit", "lie", "read", "back":
-		if p.t > p.dur && p.loopStart() {
+		if p.t > p.dur && (p.loopStart() || p.hat.leaving()) {
 			p.next()
 		}
 	case "sleep":
@@ -887,6 +899,7 @@ func (p *Pet) Update() {
 	p.animate()
 	p.moveParts()
 	p.updateLeaf()
+	p.updateHat()
 	p.updateBookMoth()
 }
 
@@ -897,6 +910,7 @@ func (p *Pet) idle() {
 	}
 	p.moveParts()
 	p.updateLeaf()
+	p.updateHat()
 }
 
 func (p *Pet) animate() {
@@ -907,6 +921,7 @@ func (p *Pet) animate() {
 		p.frame++
 		if p.state == "sneeze" && p.frame == 4 {
 			p.spawnSneeze(cur)
+			p.blowHat()
 		}
 		if cur.Once && p.frame >= cur.Frames {
 			p.frame = cur.Frames - 1
@@ -1112,6 +1127,9 @@ func (p *Pet) hitCat(dx, dy float64) bool {
 	if p.flip {
 		ux = a.W - 1 - ux
 	}
+	if q, ok := p.hatHead(); ok && p.hatWorn() && ux > q[0]-11 && ux < q[0]+11 && uy > q[1]-20 && uy < q[1] {
+		return true // the hat
+	}
 	// be a little generous: accept a hit within 2 art pixels of an opaque one
 	for _, d := range [][2]int{{0, 0}, {2, 0}, {-2, 0}, {0, 2}, {0, -2}} {
 		if a.Opaque(p.variant, p.frame, ux+d[0], uy+d[1]) {
@@ -1278,9 +1296,12 @@ func (p *Pet) draw(screen layer) {
 		canvas.DrawImage(p.halo.back, ho)
 		canvas.DrawImage(img, op)
 		canvas.DrawImage(p.halo.front, ho)
+	} else if p.hatWorn() {
+		p.drawWorn(canvas, img, op)
 	} else {
 		canvas.DrawImage(img, op)
 	}
+	p.drawHat(canvas, ox, oy, px)
 	p.drawLeaf(canvas, ox, oy, px)
 
 	for _, q := range p.parts {
