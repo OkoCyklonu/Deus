@@ -254,6 +254,7 @@ var stripOf = map[string]string{
 	"back":      "tylem",
 	"sleep":     "spi",
 	"wave":      "macha",
+	"pet":       "glaszcze",
 	"walk":      "idzie",
 	"stretch":   "przeciaga",
 	"yawn":      "ziewa",
@@ -324,7 +325,7 @@ func posture(state string) int {
 			return k
 		}
 	}
-	return sitting // sit, wave, yawn, wash, sneeze, ear, butterfly and every way out
+	return sitting // sit, wave, pet, yawn, wash, sneeze, ear, butterfly and every way out
 }
 
 func transition(state string) bool {

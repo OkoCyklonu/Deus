@@ -14,7 +14,7 @@ Folder projektu u Julki: `C:\Users\julka\Desktop\APP\Deus` (Windows). Julka nie 
 - ✅ Naprawiony błąd zawieszania na Windowsie po kliknięciu (opis niżej, w „Pułapkach”).
 - ⏳ Debian (Mac mini) i Omarchy: nie testowane na prawdziwych komputerach. Sprawdzone namiastki (20.12.2026), opis w „Sprawdzenie bez sprzętu”.
 - ▶️ **Obecny etap: „dusza”** (etap 2 w „Planie następnego update'u”). Gotowe punkty 1–6 i 8, punkt 7 (odmowa pobudki) zawieszony, więc następny jest etap 3. Prezent jest na 6 marca.
-- ⏳ **Do sprawdzenia na prawdziwym Windowsie** (od 22.12.2026 wersje były tylko budowane): czapka (`set DEUS_T1=1`), fajerwerki (`set DEUS_T2=1`; w gotowym programie `DEUS_HAT` i `DEUS_NEWYEAR` nazywają się inaczej, patrz `ukryj.py`), pergamin z wodą i klikanie w niego oraz tuż obok (`set DEUS_WATER=1`), noc (`set DEUS_NIGHT=1`), powitanie (`set DEUS_GREET=9`), powrót do ulubionego miejsca, odwracanie się w stronę nowego okna (`set DEUS_LOOK=1`), przepuszczanie kliknięć obok kotka, budzenie śpiącego kotka kliknięciem po minucie bez ruszania myszą (pętla wtedy zwalnia). Starsza lista jest w „Windows – pomiary i poprawki”.
+- ⏳ **Do sprawdzenia na prawdziwym Windowsie** (od 22.12.2026 wersje były tylko budowane): czapka (`set DEUS_T1=1`), fajerwerki (`set DEUS_T2=1`; w gotowym programie `DEUS_HAT` i `DEUS_NEWYEAR` nazywają się inaczej, patrz `ukryj.py`), pergamin z wodą i klikanie w niego oraz tuż obok (`set DEUS_WATER=1`), noc (`set DEUS_NIGHT=1`), powitanie (`set DEUS_GREET=9`), powrót do ulubionego miejsca, odwracanie się w stronę nowego okna (`set DEUS_LOOK=1`), głaskanie kursorem po głowie (bez klikania), przepuszczanie kliknięć obok kotka, budzenie śpiącego kotka kliknięciem po minucie bez ruszania myszą (pętla wtedy zwalnia). Starsza lista jest w „Windows – pomiary i poprawki”.
 - ℹ️ Animacje są gotowe (podgląd: `pixel-art/v7_wszystkie_nowe.gif`), optymalizacja też (Linux: siedzi ok. 2,5% rdzenia, śpi ok. 1,7%, pomiar z 22.12.2026; Windows 6–11%, pomiar z 20.12.2026, nowsza wersja tam niezmierzona).
 - 📌 **Dokumentację uzupełniać przy każdej zmianie** (prośba Julki z 22.12.2026): ten plik, `README.md`, a w `INSTRUKCJA.txt` to, co widzi osoba obdarowana (bez niespodzianek).
 
@@ -34,7 +34,7 @@ Folder projektu u Julki: `C:\Users\julka\Desktop\APP\Deus` (Windows). Julka nie 
    - ✅ **w programie** (`motyl.go`, ok. co czwarte czytanie, `bookMothChance`; w „pokazie” zawsze): `pomysl_motyl.gif`: motyl w kolorze liścia wylatuje z książki i siada na czubku ucha.
    - ⏸️ **odłożony, Julka na razie rezygnuje, ale pliki mają zostać** (może wróci): `pomysl_usmiech.gif`: „puf”, zostają kocie oczy i szeroki uśmiech z ząbkami (`grin`) i opadający liść, „puf” i kotek jest obok. Rozsypywanie w cząsteczki odrzucone. Chmurka (`Puf`) w stylu obłoczka z kichnięcia.
    - ✅ **w programie** (`prezent.go`, stan `present`): `pomysl_prezent.gif`: **6 marca**, przy każdym uruchomieniu (a gdy kotek już działa, sam zamienia się w prezent po północy), podskakujące pudełko w kolorze liścia; po kliknięciu wyskakuje kotek, motylki, macha łapką, napis „Wszystkiego najlepszego” w stylu run. Pudełko czeka na kliknięcie; po 24 s podskakuje rzadziej. Podgląd w dowolny dzień: `DEUS_STATE=present`. Grafiki i dane (`prezent.png`, `wieczko.png`, `napis.png`, `prezent.json`) robi `probka_pomysly.py zasoby`. W `INSTRUKCJA.txt` celowo nic o tym nie ma, bo to niespodzianka.
-   Generacje PixelLab: zostało 5 z 40 (jedna próba dymu wyszła nieudana, nieużyta). Stan konta z 22.12.2026: 5 z planu próbnego i osobno 14 dziennych; dzienne wchodzą dopiero po zużyciu tamtych pięciu, co noc przybywa 5 (najwyżej do 20). Julka przeznaczyła maks. 2 na prezent i 2 na dym.
+   Generacje PixelLab: zostało 5 z 40 (jedna próba dymu wyszła nieudana, nieużyta). Stan konta z 22.12.2026 (po głaskaniu): 1 z planu próbnego, 10 dziennych. Póki trwa plan próbny, każda generacja zmniejsza oba liczniki naraz; dziennych co noc przybywa 5 (najwyżej do 20). Julka przeznaczyła maks. 2 na prezent i 2 na dym.
 8. ▶️ **Optymalizacja: część wspólna i Linux gotowe (20.12.2026), teraz Windows** (robi to Claude na komputerze z Windowsem; lista niżej, w „Optymalizacja”).
 9. Przed wręczeniem: test na Debianie/Omarchy (reguły Hyprlanda w `pendrive/Deus/Hyprland/` zgodne z dokumentacją, ale nieuruchomione; składnia zależy od wersji Hyprlanda).
 
@@ -78,7 +78,13 @@ Punkt 9 to założenie, jeszcze niesprawdzone w praktyce.
 
 **Etap 4: nowe rysunki**
 
-12. **Głaskanie** (może): położone uszy, zamknięte oczy, zadowolony pyszczek, nadstawianie się. Wymaga nowej animacji.
+12. ✅ **Głaskanie kursorem jest w programie** (`glaskanie.go`, 22.12.2026; pomysł Julki: jeździ się kursorem po głowie, a kotek się nadstawia). Bez klikania. Oczy w łuki, uszy na boki, broda w górę, potem klatkę wybiera położenie kursora (6 położeń głowy w lewo, 9 w prawo), więc głowa idzie za ręką. Po zabraniu ręki 0,8 s zachwytu i powrót. Serduszko co 9 s. Szczegóły:
+    - Liczy się dopiero ruch po głowie dłuższy niż 0,15 s (szybki przelot nie działa); raz złapana ręka ma większą strefę. Kursor nieruchomy przez 6 s to już nie ręka (`petStill`), żeby kotek nie był głaskany bez końca.
+    - Leżący, czytający, siedzący tyłem i chodzący kotek po ok. 0,6 s głaskania najpierw siada. Śpiącego nie budzi. Klik w trakcie: szybko otwiera oczy i macha.
+    - Czapka na czas głaskania znika w dymie i potem wraca (`pet` celowo nie jest w `hatFits`). Przy pergaminie z wodą głaskanie działa.
+    - Grafiki: `probka_glaskania.py zasoby`, surowe klatki w `pixel-art/glaszcze-pixellab/` (4 generacje). Położenia pośrednie robi `lean()` (pochyla sąsiednią klatkę), liść wkleja `buckle()` z siedzącego kotka (generator robił go za każdym razem inaczej), kreski oczu i pyszczka przenosi `face()`, ogon jest osobną warstwą i faluje jak przy siedzeniu.
+    - Podgląd w przeglądarce: `pixel-art/probki/glaskanie.html`, film: `glaskanie.gif`. Zachowanie jest zapisane w trzech miejscach (`Cat`, stronka, `glaskanie.go`), zmieniać razem.
+    - „Pogłaszcz” w menu działa jak dotąd (macha łapką z serduszkiem).
 13. **Kłębek wyciągany z menu** i zabawa nim (bieganie i skok już są).
 
 **System potrzeb.** Każda potrzeba to ukryta liczba 0–1, zmienia się powoli (minuty). Najsilniejsza wybiera rodzaj czynności, zostaje odrobina losowości. Liczb nigdy nie pokazujemy, nastrój wynika z nich.
@@ -131,6 +137,7 @@ Punkt 9 to założenie, jeszcze niesprawdzone w praktyce.
 | `latki_x11.py` | łatka na silnik, wywołuje ją `zbuduj.sh`: mniej pytań do serwera X (patrz „Optymalizacja”, druga tura) |
 | `aureola.go` | pierścień run nad czytającym kotkiem, rysowany w dwóch warstwach (za i przed kotkiem) |
 | `deseczki.go` | deseczki z runami na ramce menu i ich świecenie |
+| `glaskanie.go` | głaskanie kursorem: rozpoznanie ręki, ruch głowy, osobny ogon (`glaszcze_a.png`, `glaszcze_ogon.png`, `glaszcze.json`) |
 | `menu.go` | menu pod prawym klikiem: ramka z PixelLab (`menu_gora/srodek/dol.png`, środek powtarzany), ikonki `ico_*.png`, napisy `lbl_*.png`, animowany dym. Grafiki robi `zrodla/grafika/menu_i_ikony.py`, także `ikona_windows_amd64.syso` (ikona w `Deus.exe`, `go build` dołącza ją sam). W `anims.json`: `fly` = tor motyla, `puff` = skąd leci obłoczek, `move` = przesunięcie w trakcie skoku |
 | `assets.go` | wczytywanie animacji z `assets/` (wbudowane w plik exe przez `embed`) |
 | `input_linux.go` | która część okna przyjmuje kliknięcia (Linux) |

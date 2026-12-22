@@ -167,7 +167,7 @@ func (p *Pet) updateWater() {
 		return
 	}
 	switch p.state {
-	case "sit", "ear", "wave":
+	case "sit", "ear", "wave", "pet":
 	default:
 		w.close(waterFast) // the cat was asked to do something else
 		return

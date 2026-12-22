@@ -103,6 +103,8 @@ func (n *needs) feel(state string) {
 		add(&n.curious, -0.7)
 	case "ear":
 		add(&n.curious, -0.1)
+	case "pet":
+		add(&n.bored, -0.2)
 	case "wave": // somebody has just clicked it
 		add(&n.bored, -0.2)
 		add(&n.lonely, -0.25)

@@ -109,6 +109,7 @@ type Pet struct {
 	fire  fireworks // see fajerwerki.go
 	water water     // see woda.go
 
+	pet     petting   // see glaskanie.go
 	company company   // see powitanie.go
 	window  newWindow // see okno.go
 	turnTo  float64   // the side to turn to when it turns its back next: -1, 1, 0 = any
@@ -147,6 +148,7 @@ func NewPet() *Pet {
 	p.gift.load()
 	p.hat.load()
 	p.water.load()
+	p.pet.load()
 	p.setState("sit")
 	if p.giftDue() {
 		p.setState("present")
@@ -454,6 +456,10 @@ func (p *Pet) do(states ...string) {
 		p.dur = math.Min(p.dur, p.t+sleepLift)
 		return
 	}
+	if p.state == "pet" && p.pet.joy > 0 {
+		p.pet.leave = true // opens its eyes first
+		return
+	}
 	if p.haloLit() > 0 {
 		p.dur = math.Min(p.dur, p.t+haloOut) // the runes go out before the book is closed
 		return
@@ -493,6 +499,12 @@ func (p *Pet) setState(s string) {
 		p.begin(s)
 		return
 	}
+	if s == "pet" {
+		p.pet.tailF, p.pet.tailT = 0, 0
+		if p.anim == "siedzi" {
+			p.pet.tailF, p.pet.tailT = p.frame, p.frameT
+		}
+	}
 	if old := p.anims[p.anim]; old != nil {
 		p.shiftArt(old.Out)
 	}
@@ -514,6 +526,8 @@ func (p *Pet) setState(s string) {
 		p.turnRound()
 	case "present":
 		p.startGift()
+	case "pet":
+		p.startPet()
 	case "read":
 		p.halo.step = -1
 		p.bookT, p.bookMoth = 0, p.show() || p.dice.Float64() < bookMothChance
@@ -700,6 +714,11 @@ func (p *Pet) Update() {
 			p.offY = 0
 			p.next()
 		}
+	case "pet":
+		if p.updatePet(true); p.pet.over() {
+			p.next()
+			p.afterPet()
+		}
 	case "present":
 		p.updateGift()
 	case "drop":
@@ -718,7 +737,9 @@ func (p *Pet) Update() {
 		}
 	}
 
-	p.animate()
+	if p.state != "pet" {
+		p.animate()
+	}
 	p.moveParts()
 	p.updateLeaf()
 	p.updateHat()
@@ -731,6 +752,9 @@ func (p *Pet) Update() {
 func (p *Pet) idle() {
 	if !p.anims[p.anim].Once && p.state != "walk" && p.state != "peek" {
 		p.animate()
+	}
+	if p.state == "pet" {
+		p.updatePet(false)
 	}
 	p.moveParts()
 	p.updateLeaf()
@@ -1079,6 +1103,11 @@ func (p *Pet) Tick() error {
 		return nil
 	}
 	p.handleInput()
+	if p.menu.open || p.blank {
+		p.pet.handOff()
+	} else {
+		p.lookForHand(cursorDIP())
+	}
 	p.updateWindows()
 	if !p.menu.open {
 		p.Update()
@@ -1147,6 +1176,9 @@ func (p *Pet) draw(screen layer) {
 	} else if p.hatWorn() {
 		p.drawWorn(canvas, img, op)
 	} else {
+		if p.state == "pet" {
+			p.drawTail(canvas, op)
+		}
 		canvas.DrawImage(img, op)
 	}
 	p.drawHat(canvas, ox, oy, px)

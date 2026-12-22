@@ -119,4 +119,5 @@ Program (`zrodla/program/`): `sh zbuduj.sh` pobiera zależności przez git, przy
 - **22.12 (woda):** przypomnienie o piciu wody z wyłącznikiem w menu; kliknięcia łapie tylko kotek i pergamin, a nie cały pas okna.
 - **22.12 (optymalizacja, druga tura):** na Mincie siedzący kotek zużywa ok. 2,5% rdzenia zamiast 4,8%, śpiący ok. 1,7% zamiast 5,8%.
 - **22.12 (dusza):** potrzeby i pory dnia, powitanie po powrocie, sen pod nieobecność, ulubione miejsce; automatyczne testy (`zrodla/program/testy.sh`).
+- **22.12 (głaskanie):** kotek nadstawia głowę do kursora, gdy się po niej jeździ (bez klikania).
 - **22.12 (okna):** gdy otworzy się nowe okno, kotek czasem odwraca się tyłem i patrzy w jego stronę.

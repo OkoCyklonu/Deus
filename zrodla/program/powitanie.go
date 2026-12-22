@@ -97,7 +97,7 @@ func (c *company) alone() float64 {
 
 func (p *Pet) canGreet() bool {
 	switch p.state {
-	case "present", "drag", "peek", "watch", "drop":
+	case "present", "drag", "peek", "watch", "drop", "pet":
 		return false
 	}
 	return !p.menu.open && !p.pressed && !p.fire.on && !p.giftDue() && !p.water.up
