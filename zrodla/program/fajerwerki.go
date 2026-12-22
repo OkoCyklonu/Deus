@@ -110,7 +110,7 @@ func (p *Pet) updateFire() {
 			return
 		}
 		f.on, f.t, f.wait, f.rung = true, 0, 1.2, isNewYearDay(now)
-		if p.state != "peek" { // it comes back first, then pickNext sends it here
+		if p.state != "peek" { // it comes back first, then the brain sends it here
 			p.do("watch")
 		}
 	}
@@ -177,15 +177,6 @@ func (f *fireworks) pace(now time.Time) (a, b float64) {
 		return 1.2, 3
 	}
 	return 2.5, 6
-}
-
-// watchNext is what the cat does during the show, asked by pickNext.
-func (p *Pet) watchNext() {
-	if p.state == "watch" && rand.Float64() < 0.25 {
-		p.do("wave", "watch") // turns round for it
-	} else {
-		p.do("watch")
-	}
 }
 
 // launch sends up a rocket. The show is far away, behind the cat and right in front of its eyes:

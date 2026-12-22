@@ -1,0 +1,337 @@
+package main
+
+import (
+	"math"
+	"math/rand"
+)
+
+// The brain decides what the cat does, for how long and in what order. It knows nothing about
+// windows, pictures and the mouse: the body (pet.go) tells it how the time goes (tick) and what
+// is around (around), and plays what is in the queue. So a whole day can be tried out in a
+// moment, see mozg_test.go.
+
+// dice is where the brain takes its chances from; tests give it their own.
+type dice interface {
+	Float64() float64
+	Intn(n int) int
+	Shuffle(n int, swap func(i, j int))
+}
+
+type brain struct {
+	dice  dice
+	tempo int // index into paces
+
+	state    string
+	t, dur   float64  // since the state began; how long it is meant to last
+	awake    float64  // seconds since last sleep
+	queue    []string // states to play next, see plan
+	lastPick string
+	bag      []string // what is left to show, see nextShown
+}
+
+// around is what the brain has to know about the world.
+type around struct {
+	present bool // the birthday present is due
+	fire    bool // the fireworks are on
+	pounce  bool // there is room ahead for a jump
+}
+
+func newBrain(tempo int) *brain {
+	return &brain{tempo: tempo, dice: rand.New(rand.NewSource(rand.Int63()))}
+}
+
+func (b *brain) rnd(from, to float64) float64 { return from + b.dice.Float64()*(to-from) }
+
+// tick: s seconds have passed.
+func (b *brain) tick(s float64) {
+	b.t += s
+	if b.state != "sleep" {
+		b.awake += s
+	}
+}
+
+// begin enters a state at once, forgets the queue and settles how long the state will last.
+// States that play a strip once end with it; 60 s is only a safety limit.
+func (b *brain) begin(s string) {
+	b.queue = nil
+	b.state, b.t, b.dur = s, 0, 60
+	switch s {
+	case "sit":
+		b.dur = b.rest(7, 15)
+		if b.show() {
+			b.dur = b.rnd(1.5, 3) // a breath between two numbers
+		}
+	case "lie":
+		b.dur = b.rest(12, 24)
+	case "read":
+		b.dur = b.rest(14, 28)
+	case "watch":
+		b.dur = b.rnd(9, 18)
+	case "back":
+		b.dur = b.rest(6, 12)
+	case "sleep":
+		b.dur = b.rest(45, 100)
+	case "float":
+		b.dur = b.rest(7, 12)
+	case "peek":
+		b.dur = 120
+	case "drop":
+		b.dur = 15
+	}
+}
+
+// plan fills the queue with the given states and all the transitions between them.
+func (b *brain) plan(states ...string) {
+	var q []string
+	at := posture(b.state)
+	if b.state == "walk" {
+		q = append(q, "stop")
+	}
+	for _, s := range states {
+		if s == "sleep" && at != asleep && !b.show() && b.state != "yawn" && b.dice.Float64() < 0.75 {
+			q = append(q, path(at, sitting)...)
+			at = sitting
+			q = append(q, "yawn")
+		}
+		q = append(q, path(at, posture(s))...)
+		q = append(q, s)
+		at = posture(s)
+	}
+	b.queue = q
+}
+
+// choose picks the next activity.
+func (b *brain) choose(w around) []string {
+	if w.present { // midnight has just passed
+		return []string{"present"}
+	}
+	if w.fire {
+		if b.state == "watch" && b.dice.Float64() < 0.25 {
+			return []string{"wave", "watch"} // turns round for it
+		}
+		return []string{"watch"}
+	}
+	if b.show() {
+		if b.state != "sit" {
+			return []string{"sit"}
+		}
+		return []string{b.nextShown(w.pounce)}
+	}
+	type opt struct {
+		s string
+		w float64
+	}
+	sleepW := 6.0
+	if b.awake > 240*b.pace().rest {
+		sleepW = 40
+	}
+	pounceW := 5.0
+	if !w.pounce {
+		pounceW = 0
+	}
+	opts := []opt{{"sit", 26}, {"lie", 14}, {"read", 12}, {"back", 6}, {"walk", 20},
+		{"float", 7}, {"peek", 5}, {"stretch", 6}, {"yawn", 5}, {"wash", 12}, {"sleep", sleepW},
+		{"ear", 14}, {"sneeze", 5}, {"butterfly", 7}, {"pounce", pounceW}}
+	for i, o := range opts {
+		switch o.s {
+		case "sit", "lie", "read", "back", "sleep", "float":
+		default:
+			opts[i].w *= b.pace().active
+		}
+	}
+	total := 0.0
+	for _, o := range opts {
+		if o.s != b.lastPick {
+			total += o.w
+		}
+	}
+	r := b.dice.Float64() * total
+	for _, o := range opts {
+		if o.s == b.lastPick {
+			continue
+		}
+		if r -= o.w; r <= 0 {
+			b.lastPick = o.s
+			return []string{o.s}
+		}
+	}
+	return []string{"sit"}
+}
+
+// chooseGame: chase a butterfly, or stalk and pounce when there is room for it.
+func (b *brain) chooseGame(pounce bool) string {
+	if pounce && b.dice.Float64() < 0.5 {
+		return "pounce"
+	}
+	return "butterfly"
+}
+
+// changeTempo also stretches or shortens what is left of the current rest.
+func (b *brain) changeTempo(i int) {
+	k := paces[i].rest / b.pace().rest
+	b.tempo = i
+	switch b.state {
+	case "sit", "lie", "read", "back", "sleep", "float":
+		// the last moments are for landing softly, leave them alone
+		if left := b.dur - b.t; left > sleepLift {
+			left = math.Max(sleepLift, left*k)
+			if b.show() {
+				left = math.Min(left, 4)
+			}
+			b.dur = b.t + left
+		}
+	}
+}
+
+// pace says how lively the cat is. Only resting (sitting, lying, reading, sleeping...)
+// takes more or less time; a sneeze always lasts the same, but comes more or less often.
+type pace struct {
+	rest   float64 // multiplies the time spent in one resting state
+	active float64 // multiplies the chance of picking something lively
+}
+
+const paceNormal = 1
+
+var paces = []pace{{2.5, 0.6}, {1, 1}, {0.45, 1.4}, {0.25, 1}} // calm, normal, lively, show
+
+func (b *brain) pace() pace { return paces[b.tempo] }
+
+// show: the cat goes through everything it can do, with short breaks in between.
+func (b *brain) show() bool { return b.tempo == 3 }
+
+// rest draws the length of a resting state.
+func (b *brain) rest(from, to float64) float64 {
+	if b.show() {
+		return b.rnd(4, 6)
+	}
+	return b.rnd(from, to) * b.pace().rest
+}
+
+// nextShown takes the next activity out of a shuffled bag, so that nothing
+// comes again before everything else has been shown.
+func (b *brain) nextShown(pounce bool) string {
+	for {
+		if len(b.bag) == 0 {
+			b.bag = []string{"lie", "read", "back", "sleep", "walk", "float", "peek", "stretch", "yawn", "wash",
+				"ear", "sneeze", "butterfly", "pounce", "wave"}
+			b.dice.Shuffle(len(b.bag), func(i, j int) { b.bag[i], b.bag[j] = b.bag[j], b.bag[i] })
+			if b.bag[0] == b.lastPick {
+				b.bag = append(b.bag[1:], b.bag[0])
+			}
+		}
+		s := b.bag[0]
+		b.bag = b.bag[1:]
+		if s == "pounce" && !pounce {
+			continue
+		}
+		b.lastPick = s
+		return s
+	}
+}
+
+// stripOf is the animation of every state that has one of its own.
+var stripOf = map[string]string{
+	"sit":       "siedzi",
+	"lie":       "lezy",
+	"read":      "czyta",
+	"watch":     "tylem",
+	"back":      "tylem",
+	"sleep":     "spi",
+	"wave":      "macha",
+	"walk":      "idzie",
+	"stretch":   "przeciaga",
+	"yawn":      "ziewa",
+	"wash":      "myje",
+	"sneeze":    "kicha",
+	"ear":       "ucho",
+	"butterfly": "motyl",
+	"pounce":    "skacze",
+	"standup":   "wstaje",
+	"sitdown":   "siada",
+	"doze":      "zasypia",
+	"wake":      "budzi",
+	"stop":      "staje",
+	"liedown":   "kladzie",
+	"getup":     "podnosi",
+	"takebook":  "ksiazka",
+	"putbook":   "odklada",
+	"turnaway":  "odwraca",
+	"turnback":  "wraca",
+	"liftoff":   "wzlatuje",
+	"land":      "laduje",
+	"float":     "lewituje",
+	"peek":      "idzie",
+	"drag":      "lewituje",
+}
+
+// ---- postures and transitions
+//
+// Sitting is the hub: every other posture has a way in from it and a way out
+// back to it. To get from one state to another the cat plays these transitions,
+// so any state can be requested at any time with p.do("state", ...).
+
+const (
+	sitting = iota
+	standing
+	asleep
+	lying
+	reading
+	backwards
+	floating
+)
+
+var (
+	wayIn = map[int]string{standing: "standup", asleep: "doze", lying: "liedown",
+		reading: "takebook", backwards: "turnaway", floating: "liftoff"}
+	wayOut = map[int]string{standing: "sitdown", asleep: "wake", lying: "getup",
+		reading: "putbook", backwards: "turnback", floating: "land"}
+)
+
+// posture in which the state ends
+func posture(state string) int {
+	switch state {
+	case "walk", "peek", "stretch", "pounce", "stop", "drop":
+		return standing
+	case "sleep":
+		return asleep
+	case "lie":
+		return lying
+	case "read":
+		return reading
+	case "back", "watch":
+		return backwards
+	case "float", "drag":
+		return floating
+	}
+	for k, v := range wayIn {
+		if v == state {
+			return k
+		}
+	}
+	return sitting // sit, wave, yawn, wash, sneeze, ear, butterfly and every way out
+}
+
+func transition(state string) bool {
+	if state == "stop" {
+		return true
+	}
+	for k := range wayIn {
+		if state == wayIn[k] || state == wayOut[k] {
+			return true
+		}
+	}
+	return false
+}
+
+func path(from, to int) (q []string) {
+	if from == to {
+		return nil
+	}
+	if from != sitting {
+		q = append(q, wayOut[from])
+	}
+	if to != sitting {
+		q = append(q, wayIn[to])
+	}
+	return q
+}

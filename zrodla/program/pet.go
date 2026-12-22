@@ -40,6 +40,8 @@ type particle struct {
 }
 
 type Pet struct {
+	brain // what it does and what comes next, see mozg.go
+
 	anims    map[string]*Anim
 	zImg     *ebiten.Image
 	heart    *ebiten.Image
@@ -63,9 +65,7 @@ type Pet struct {
 	menu *Menu
 	cfg  Config
 
-	state    string
 	phase    int // sub-step for multi-part states (peek)
-	t, dur   float64
 	anim     string
 	frame    int
 	frameT   float64
@@ -75,11 +75,7 @@ type Pet struct {
 	offY     float64
 	targetX  float64
 	vx       float64
-	awake    float64 // seconds since last sleep
-	lastPick string
-	animDone bool     // a "once" animation has finished
-	bag      []string // what is left to show, see nextShown
-	queue    []string // states to play next, see do()
+	animDone bool // a "once" animation has finished
 	parts    []particle
 	zTimer   float64
 
@@ -135,6 +131,7 @@ func NewPet() *Pet {
 		cfg:     loadConfig(),
 		variant: 'a',
 	}
+	p.brain = *newBrain(p.cfg.Pace)
 	p.menu = NewMenu(p)
 	p.tall = canSetInputArea()
 	p.blink = blinkOnResize()
@@ -392,100 +389,13 @@ func (p *Pet) shiftArt(n int) {
 	p.fire.shift(d)
 }
 
-// ---- postures and transitions
-//
-// Sitting is the hub: every other posture has a way in from it and a way out
-// back to it. To get from one state to another the cat plays these transitions,
-// so any state can be requested at any time with p.do("state", ...).
-
-const (
-	sitting = iota
-	standing
-	asleep
-	lying
-	reading
-	backwards
-	floating
-)
-
-var (
-	wayIn = map[int]string{standing: "standup", asleep: "doze", lying: "liedown",
-		reading: "takebook", backwards: "turnaway", floating: "liftoff"}
-	wayOut = map[int]string{standing: "sitdown", asleep: "wake", lying: "getup",
-		reading: "putbook", backwards: "turnback", floating: "land"}
-)
-
-// posture in which the state ends
-func posture(state string) int {
-	switch state {
-	case "walk", "peek", "stretch", "pounce", "stop", "drop":
-		return standing
-	case "sleep":
-		return asleep
-	case "lie":
-		return lying
-	case "read":
-		return reading
-	case "back", "watch":
-		return backwards
-	case "float", "drag":
-		return floating
-	}
-	for k, v := range wayIn {
-		if v == state {
-			return k
-		}
-	}
-	return sitting // sit, wave, yawn, wash, sneeze, ear, butterfly and every way out
-}
-
-func transition(state string) bool {
-	if state == "stop" {
-		return true
-	}
-	for k := range wayIn {
-		if state == wayIn[k] || state == wayOut[k] {
-			return true
-		}
-	}
-	return false
-}
-
-func path(from, to int) (q []string) {
-	if from == to {
-		return nil
-	}
-	if from != sitting {
-		q = append(q, wayOut[from])
-	}
-	if to != sitting {
-		q = append(q, wayIn[to])
-	}
-	return q
-}
-
 // sleepLift is how long (s) the sleeping cat takes to float up or to come back down.
 const sleepLift = 1.2
 
 // do makes the cat perform the given states one after another, with all the
 // transitions in between. A transition that is already playing is finished first.
 func (p *Pet) do(states ...string) {
-	var q []string
-	at := posture(p.state)
-	if p.state == "walk" {
-		q = append(q, "stop")
-	}
-	for _, s := range states {
-		if s == "sleep" && at != asleep && !p.show() && p.state != "yawn" && rand.Float64() < 0.75 {
-			q = append(q, path(at, sitting)...)
-			at = sitting
-			q = append(q, "yawn")
-		}
-		q = append(q, path(at, posture(s))...)
-		q = append(q, s)
-		at = posture(s)
-	}
-	p.queue = q
+	p.plan(states...)
 	if p.state == "present" {
 		p.openGift() // the cat is in the box; the queue comes after the wishes
 		return
@@ -516,7 +426,7 @@ func (p *Pet) next() {
 			p.dur = math.Max(p.dur, hatLie+1)
 			return
 		}
-		p.pickNext()
+		p.do(p.choose(p.around())...)
 		return
 	}
 	s, rest := p.queue[0], p.queue[1:]
@@ -535,175 +445,53 @@ func (p *Pet) next() {
 
 // setState switches at once, without transitions, and forgets the queue.
 func (p *Pet) setState(s string) {
-	p.queue = nil
 	p.heartDue = false
 	if s == "drop" { // stands on in the last pose of "stop" and watches the leaf
-		p.state, p.t, p.dur = s, 0, 15
+		p.begin(s)
 		return
 	}
 	if old := p.anims[p.anim]; old != nil {
 		p.shiftArt(old.Out)
 	}
 	defer func() { p.shiftArt(-p.anims[p.anim].In) }()
-	p.state, p.t, p.phase = s, 0, 0
+	p.begin(s)
+	p.phase = 0
 	p.offX, p.offY, p.vx = 0, 0, 0
-	p.dur = 60
+	if s == "butterfly" {
+		p.newMoth()
+	}
+	if strip, ok := stripOf[s]; ok {
+		p.setAnim(strip)
+	}
 	switch s {
-	case "sit":
-		p.setAnim("siedzi")
-		p.dur = p.rest(7, 15)
-		if p.show() {
-			p.dur = rnd(1.5, 3) // a breath between two numbers
-		}
 	case "present":
 		p.startGift()
-	case "lie":
-		p.setAnim("lezy")
-		p.dur = p.rest(12, 24)
 	case "read":
-		p.setAnim("czyta")
-		p.dur = p.rest(14, 28)
 		p.halo.step = -1
-		p.bookT, p.bookMoth = 0, p.show() || rand.Float64() < bookMothChance
+		p.bookT, p.bookMoth = 0, p.show() || p.dice.Float64() < bookMothChance
 		if p.bookMoth { // one loop of the animation (1.6 s) may pass before it starts
 			p.dur = math.Max(p.dur, bookMothFrom+1.6+bookMothTime+haloOut+0.5)
 		}
-	case "watch":
-		p.setAnim("tylem") // looks at the fireworks
-		p.dur = rnd(9, 18)
-	case "back":
-		p.setAnim("tylem")
-		p.dur = p.rest(6, 12)
 	case "sleep":
-		p.setAnim("spi")
-		p.dur = p.rest(45, 100)
 		p.zTimer = 0.5
-	case "wave":
-		p.setAnim("macha")
 	case "walk":
-		p.setAnim("idzie")
 		p.frame = 7 // legs close together: the nearest to standing
 		p.pickTarget()
-	case "stretch":
-		p.setAnim("przeciaga")
-	case "yawn":
-		p.setAnim("ziewa")
-	case "wash":
-		p.setAnim("myje")
-	case "sneeze":
-		p.setAnim("kicha")
-	case "ear":
-		p.setAnim("ucho")
-	case "butterfly":
-		p.newMoth()
-		p.setAnim("motyl")
-	case "pounce":
-		p.setAnim("skacze")
-	case "standup":
-		p.setAnim("wstaje")
-	case "sitdown":
-		p.setAnim("siada")
-	case "doze":
-		p.setAnim("zasypia")
-	case "wake":
-		p.setAnim("budzi")
-	case "stop":
-		p.setAnim("staje")
-	case "liedown":
-		p.setAnim("kladzie")
-	case "getup":
-		p.setAnim("podnosi")
-	case "takebook":
-		p.setAnim("ksiazka")
-	case "putbook":
-		p.setAnim("odklada")
-	case "turnaway":
-		p.setAnim("odwraca")
-	case "turnback":
-		p.setAnim("wraca")
-	case "liftoff":
-		p.setAnim("wzlatuje")
-	case "land":
-		p.setAnim("laduje")
 	case "float":
-		p.setAnim("lewituje")
-		p.dur = p.rest(7, 12)
-		p.vx = rnd(-6, 6) * p.scale()
+		p.vx = p.rnd(-6, 6) * p.scale()
 	case "peek":
-		p.setAnim("idzie")
 		_, _, x1, _ := usable()
 		p.targetX = x1 - p.baseW()
 		p.flip = true
-		p.dur = 120
-	case "drag":
-		p.setAnim("lewituje")
-	}
-}
-
-// pace says how lively the cat is. Only resting (sitting, lying, reading, sleeping...)
-// takes more or less time; a sneeze always lasts the same, but comes more or less often.
-type pace struct {
-	rest   float64 // multiplies the time spent in one resting state
-	active float64 // multiplies the chance of picking something lively
-}
-
-const paceNormal = 1
-
-var paces = []pace{{2.5, 0.6}, {1, 1}, {0.45, 1.4}, {0.25, 1}} // calm, normal, lively, show
-
-func (p *Pet) pace() pace { return paces[p.cfg.Pace] }
-
-// show: the cat goes through everything it can do, with short breaks in between.
-func (p *Pet) show() bool { return p.cfg.Pace == 3 }
-
-// rest draws the length of a resting state.
-func (p *Pet) rest(a, b float64) float64 {
-	if p.show() {
-		return rnd(4, 6)
-	}
-	return rnd(a, b) * p.pace().rest
-}
-
-// nextShown takes the next activity out of a shuffled bag, so that nothing
-// comes again before everything else has been shown.
-func (p *Pet) nextShown() string {
-	for {
-		if len(p.bag) == 0 {
-			p.bag = []string{"lie", "read", "back", "sleep", "walk", "float", "peek", "stretch", "yawn", "wash",
-				"ear", "sneeze", "butterfly", "pounce", "wave"}
-			rand.Shuffle(len(p.bag), func(i, j int) { p.bag[i], p.bag[j] = p.bag[j], p.bag[i] })
-			if p.bag[0] == p.lastPick {
-				p.bag = append(p.bag[1:], p.bag[0])
-			}
-		}
-		s := p.bag[0]
-		p.bag = p.bag[1:]
-		if s == "pounce" && !p.roomAhead(pounceArt) {
-			continue
-		}
-		p.lastPick = s
-		return s
 	}
 }
 
 func paceLabel(i int) string { return "tempo_" + strconv.Itoa(i) }
 
-// setPace also stretches or shortens what is left of the current rest.
 func (p *Pet) setPace(i int) {
-	k := paces[i].rest / p.pace().rest
+	p.changeTempo(i)
 	p.cfg.Pace = i
 	saveConfig(p.cfg)
-	switch p.state {
-	case "sit", "lie", "read", "back", "sleep", "float":
-		// the last moments are for landing softly, leave them alone
-		if left := p.dur - p.t; left > sleepLift {
-			left = math.Max(sleepLift, left*k)
-			if p.show() {
-				left = math.Min(left, 4)
-			}
-			p.dur = p.t + left
-		}
-	}
 }
 
 // pickTarget chooses where to walk; the cat usually keeps going the way it faces.
@@ -722,7 +510,7 @@ func (p *Pet) pickTarget() {
 		return int((room/p.scale() - margin - first) / stride)
 	}
 	left := !p.flip
-	if rand.Float64() < 0.3 {
+	if p.dice.Float64() < 0.3 {
 		left = !left
 	}
 	if strides(left) < 1 {
@@ -734,68 +522,14 @@ func (p *Pet) pickTarget() {
 		if p.show() {
 			k = min(k, 3)
 		}
-		n += rand.Intn(k)
+		n += p.dice.Intn(k)
 	}
 	p.targetX = p.baseX + p.dir()*(first+float64(n)*stride)*p.scale()
 }
 
-func (p *Pet) pickNext() {
-	if p.giftDue() { // midnight has just passed
-		p.do("present")
-		return
-	}
-	if p.fire.on {
-		p.watchNext()
-		return
-	}
-	if p.show() {
-		if p.state != "sit" {
-			p.do("sit")
-		} else {
-			p.do(p.nextShown())
-		}
-		return
-	}
-	type opt struct {
-		s string
-		w float64
-	}
-	sleepW := 6.0
-	if p.awake > 240*p.pace().rest {
-		sleepW = 40
-	}
-	pounceW := 5.0
-	if !p.roomAhead(pounceArt) {
-		pounceW = 0
-	}
-	opts := []opt{{"sit", 26}, {"lie", 14}, {"read", 12}, {"back", 6}, {"walk", 20},
-		{"float", 7}, {"peek", 5}, {"stretch", 6}, {"yawn", 5}, {"wash", 12}, {"sleep", sleepW},
-		{"ear", 14}, {"sneeze", 5}, {"butterfly", 7}, {"pounce", pounceW}}
-	for i, o := range opts {
-		switch o.s {
-		case "sit", "lie", "read", "back", "sleep", "float":
-		default:
-			opts[i].w *= p.pace().active
-		}
-	}
-	total := 0.0
-	for _, o := range opts {
-		if o.s != p.lastPick {
-			total += o.w
-		}
-	}
-	r := rand.Float64() * total
-	for _, o := range opts {
-		if o.s == p.lastPick {
-			continue
-		}
-		if r -= o.w; r <= 0 {
-			p.lastPick = o.s
-			p.do(o.s)
-			return
-		}
-	}
-	p.do("sit")
+// around tells the brain what it has to know about the world.
+func (p *Pet) around() around {
+	return around{present: p.giftDue(), fire: p.fire.on, pounce: p.roomAhead(pounceArt)}
 }
 
 // pounceArt is the room (art px) needed to stand up, jump and sit down again.
@@ -806,18 +540,26 @@ func (p *Pet) roomAhead(art float64) bool {
 	return p.clampX(x) == x
 }
 
-// play: chase a butterfly, or stalk and pounce when there is room for it.
+// play is asked for in the menu.
 func (p *Pet) play() {
-	if p.roomAhead(pounceArt) && rand.Float64() < 0.5 {
-		p.do("pounce", "sit")
-	} else {
-		p.do("butterfly", "sit")
-	}
+	p.do(p.chooseGame(p.roomAhead(pounceArt)), "sit")
 }
 
 // walkArt is the walking speed in art px/s. It must match the "idzie" strip:
 // a planted paw slides back 6.7 px per frame, and 6.7 * 6 fps = 40.
 const walkArt = 40
+
+// stopArt is how far (art px) the canvas still goes when the cat stops and sits down.
+const stopArt = 27
+
+// edgeAhead is the distance (DIP) to the edge of the screen that the cat is facing.
+func (p *Pet) edgeAhead() float64 {
+	x0, _, x1, _ := usable()
+	if p.flip {
+		return x1 - p.baseW() - p.baseX
+	}
+	return p.baseX - x0
+}
 
 func (p *Pet) walkSpeed() float64 { return walkArt * p.scale() } // DIP per second
 
@@ -825,10 +567,7 @@ func (p *Pet) walkSpeed() float64 { return walkArt * p.scale() } // DIP per seco
 func (p *Pet) loopStart() bool { return p.frame == 0 }
 
 func (p *Pet) Update() {
-	p.t += dt
-	if p.state != "sleep" {
-		p.awake += dt
-	}
+	p.tick(dt)
 	cur := p.anims[p.anim]
 
 	switch p.state {
@@ -870,15 +609,16 @@ func (p *Pet) Update() {
 		dir := p.dir()
 		p.baseX += dir * p.walkSpeed() * dt
 		arrived := (dir > 0 && p.baseX >= p.targetX) || (dir < 0 && p.baseX <= p.targetX)
+		// (the edge comes too early only when the size was changed on the way)
 		// finish the stride: the "stop" strip starts from frame 0 of the walk
-		if atEdge := p.clampX(p.baseX) != p.baseX; ((arrived || len(p.queue) > 0) && p.frame == 0) || atEdge || p.t > p.dur {
+		if atEdge := p.edgeAhead() < stopArt*p.scale(); ((arrived || len(p.queue) > 0) && p.frame == 0) || atEdge || p.t > p.dur {
 			p.baseX = p.clampX(p.baseX)
 			if len(p.queue) > 0 {
 				p.next()
 			} else if p.leaf.on && p.leaf.held {
 				p.do("drop", "sit")
 			} else {
-				p.pickNext()
+				p.do(p.choose(p.around())...)
 			}
 		}
 	case "float":
@@ -988,7 +728,7 @@ func (p *Pet) updatePeek(cur *Anim) {
 		p.offX += walkArt * dt
 		if p.offX > CW/2+float64(cur.W)/2+2 {
 			p.phase, p.t = 2, 0
-			p.dur = rnd(1.5, 3.5)
+			p.dur = p.rnd(1.5, 3.5)
 		}
 	case 2: // hidden
 		if p.t > p.dur {
@@ -1001,7 +741,7 @@ func (p *Pet) updatePeek(cur *Anim) {
 		if p.animDone {
 			p.setAnim("zagladanie")
 			p.phase, p.t = 4, 0
-			p.dur = rnd(4, 8)
+			p.dur = p.rnd(4, 8)
 		}
 	case 4: // look around
 		if p.t > p.dur && p.loopStart() {
@@ -1012,7 +752,7 @@ func (p *Pet) updatePeek(cur *Anim) {
 		if p.animDone {
 			p.offX = CW // nothing to see
 			p.phase, p.t = 6, 0
-			p.dur = rnd(0.8, 1.8)
+			p.dur = p.rnd(0.8, 1.8)
 		}
 	case 6:
 		if p.t > p.dur {
@@ -1020,7 +760,7 @@ func (p *Pet) updatePeek(cur *Anim) {
 			p.flip = false
 			p.offX = CW/2 + float64(p.anims["idzie"].W)/2 + 2
 			p.phase, p.t = 7, 0
-			if p.show() || rand.Float64() < leafChance {
+			if p.show() || p.dice.Float64() < leafChance {
 				p.takeLeaf()
 			}
 		}
@@ -1032,7 +772,7 @@ func (p *Pet) updatePeek(cur *Anim) {
 			p.setState("walk")
 			p.frame = f
 			x0, _, _, _ := usable()
-			p.targetX = rnd(math.Min(x0+90*p.scale(), edge-120), edge-120)
+			p.targetX = p.rnd(math.Min(x0+90*p.scale(), edge-120), edge-120)
 			p.flip = false
 		}
 	}

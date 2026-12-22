@@ -126,6 +126,9 @@ func (p *Pet) setScale(s int) {
 	cx := p.baseX + p.baseW()/2
 	p.cfg.Scale = s
 	p.baseX = p.clampX(cx - p.baseW()/2)
+	if p.state == "walk" { // it still needs room to stop
+		p.baseX = p.clampX(p.baseX - p.dir()*math.Max(0, stopArt*p.scale()-p.edgeAhead()))
+	}
 	p.baseY = p.floorY()
 	p.center()
 	p.cfg.X = p.baseX
