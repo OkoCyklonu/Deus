@@ -7,6 +7,7 @@ import (
 	"image"
 	"image/draw"
 	"image/png"
+	"strings"
 
 	"github.com/hajimehoshi/ebiten/v2"
 )
@@ -76,8 +77,20 @@ type metaEntry struct {
 	Puff [2]float64   `json:"puff"`
 }
 
-func loadPNG(name string) *image.NRGBA {
+// readAsset reads an embedded file. In the release build the pictures of the surprises are
+// called *.bin and cannot be pulled out of the program by accident, see ukryj.py.
+func readAsset(name string) ([]byte, error) {
 	b, err := assetFS.ReadFile("assets/" + name)
+	if err == nil && strings.HasSuffix(name, ".bin") {
+		for i := range b {
+			b[i] ^= 0x5a
+		}
+	}
+	return b, err
+}
+
+func loadPNG(name string) *image.NRGBA {
+	b, err := readAsset(name)
 	if err != nil {
 		panic(err)
 	}
@@ -109,7 +122,7 @@ func cutStrip(src image.Image, n int) (out []*ebiten.Image) {
 }
 
 func loadAnims() map[string]*Anim {
-	raw, err := assetFS.ReadFile("assets/anims.json")
+	raw, err := readAsset("anims.json")
 	if err != nil {
 		panic(err)
 	}

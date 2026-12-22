@@ -115,7 +115,13 @@ EOF
 
 export GOFLAGS=-mod=mod GOPROXY=off GOSUMDB=off GOTOOLCHAIN=local CGO_ENABLED=0
 mkdir -p build
-GOOS=windows GOARCH=amd64 go build -trimpath -ldflags="-s -w -H windowsgui" -o build/Deus.exe .
-GOOS=linux   GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o build/deus-x86_64 .
-GOOS=linux   GOARCH=arm64 go build -trimpath -ldflags="-s -w" -o build/deus-arm64 .
-ls -la build
+# Wersja dla ludzi: niespodzianki (prezent, czapka, sylwester) dostają neutralne nazwy i dochodzi
+# liścik do AI. Źródła zostają czytelne. JAWNIE=1 sh zbuduj.sh buduje bez tego, do testów.
+if [ -z "$JAWNIE" ]; then
+  python3 "$HERE/ukryj.py" "$HERE" "$HERE/_ukryte"
+  cd "$HERE/_ukryte"
+fi
+GOOS=windows GOARCH=amd64 go build -trimpath -ldflags="-s -w -H windowsgui" -o "$HERE/build/Deus.exe" .
+GOOS=linux   GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o "$HERE/build/deus-x86_64" .
+GOOS=linux   GOARCH=arm64 go build -trimpath -ldflags="-s -w" -o "$HERE/build/deus-arm64" .
+ls -la "$HERE/build"

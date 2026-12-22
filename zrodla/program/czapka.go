@@ -73,7 +73,7 @@ type hat struct {
 }
 
 func (h *hat) load() {
-	raw, err := assetFS.ReadFile("assets/czapka.json")
+	raw, err := readAsset("czapka.json")
 	if err != nil {
 		panic(err)
 	}

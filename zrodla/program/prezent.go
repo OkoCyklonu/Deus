@@ -56,7 +56,7 @@ type gift struct {
 }
 
 func (g *gift) load() {
-	raw, err := assetFS.ReadFile("assets/prezent.json")
+	raw, err := readAsset("prezent.json")
 	if err != nil {
 		panic(err)
 	}
