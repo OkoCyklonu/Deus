@@ -146,27 +146,26 @@ func finish(sign *image.NRGBA, pulse float64, cat func(x, y int) bool) *image.RG
 	}
 	close, wide := blur(alpha, haloW, haloH, 1.1), blur(alpha, haloW, haloH, 3)
 	out := image.NewRGBA(sign.Rect)
-	for y := range haloH {
-		for x := range haloW {
-			i := y*haloW + x
-			if wide[i] == 0 {
-				continue // far from every rune: nothing to draw
-			}
-			var px [4]float64 // premultiplied, 0-255
-			over := func(c color.NRGBA, a float64) {
-				for k, v := range [4]uint8{c.R, c.G, c.B, 255} {
-					px[k] = px[k]*(1-a) + float64(v)*a
-				}
-			}
-			if cat != nil && cat(x, y-haloUp) && nextToRune(alpha, x, y) {
-				over(runeRim, 0.59)
-			}
-			over(runeGlow, math.Min(170, (0.75*close[i]+0.9*wide[i])*(0.65+0.35*pulse))/255)
-			over(sign.NRGBAAt(x, y), alpha[i]/255)
-			for k, v := range px {
-				out.Pix[i*4+k] = uint8(v)
-			}
+	light := 0.65 + 0.35*pulse
+	for i, far := range wide {
+		if far == 0 {
+			continue // far from every rune: nothing to draw
 		}
+		var red, green, blue, full float64 // premultiplied, 0-255
+		over := func(c color.NRGBA, a float64) {
+			b := 1 - a
+			red, green, blue, full = red*b+float64(c.R)*a, green*b+float64(c.G)*a, blue*b+float64(c.B)*a, full*b+255*a
+		}
+		if x, y := i%haloW, i/haloW; cat != nil && cat(x, y-haloUp) && nextToRune(alpha, x, y) {
+			over(runeRim, 0.59)
+		}
+		over(runeGlow, min(170, (0.75*close[i]+0.9*far)*light)/255)
+		sig := sign.Pix[i*4 : i*4+4]
+		if sig[3] > 0 {
+			over(color.NRGBA{sig[0], sig[1], sig[2], 255}, alpha[i]/255)
+		}
+		to := out.Pix[i*4 : i*4+4]
+		to[0], to[1], to[2], to[3] = uint8(red), uint8(green), uint8(blue), uint8(full)
 	}
 	return out
 }
@@ -182,34 +181,61 @@ func nextToRune(alpha []float64, x, y int) bool {
 	return false
 }
 
-// blur is a Gaussian blur of a w x h layer.
-func blur(src []float64, w, h int, sigma float64) []float64 {
-	n := int(math.Ceil(sigma * 3))
-	k := make([]float64, 2*n+1)
-	sum := 0.0
-	for i := range k {
-		d := float64(i - n)
-		k[i] = math.Exp(-d * d / (2 * sigma * sigma))
-		sum += k[i]
+var gaussKept = map[float64][]float64{}
+
+// gauss is the shape of a blur; the same few are needed all the time, so they are kept.
+func gauss(sigma float64) []float64 {
+	k, ok := gaussKept[sigma]
+	if !ok {
+		n := int(math.Ceil(sigma * 3))
+		k = make([]float64, 2*n+1)
+		sum := 0.0
+		for i := range k {
+			d := float64(i - n)
+			k[i] = math.Exp(-d * d / (2 * sigma * sigma))
+			sum += k[i]
+		}
+		for i := range k {
+			k[i] /= sum // here once and not at every pixel: dividing is slow
+		}
+		gaussKept[sigma] = k
 	}
-	pass := func(src []float64, dx, dy int) []float64 {
-		out := make([]float64, len(src))
-		for y := range h {
-			for x := range w {
-				v := src[y*w+x]
-				if v == 0 {
-					continue
-				}
-				for i, q := range k {
-					if u, t := x+dx*(i-n), y+dy*(i-n); u >= 0 && u < w && t >= 0 && t < h {
-						out[t*w+u] += v * q / sum
-					}
-				}
+	return k
+}
+
+// blur is a Gaussian blur of a w x h layer, first along the rows, then along the columns.
+func blur(src []float64, w, h int, sigma float64) []float64 {
+	g := gauss(sigma)
+	n := len(g) / 2
+	mid, out := make([]float64, w), make([]float64, len(src))
+	for y := range h {
+		from, to := src[y*w:(y+1)*w], mid
+		clear(to)
+		left, right := w, 0 // the part of the row that is not empty
+		for x, v := range from {
+			if v == 0 {
+				continue
+			}
+			first := max(0, x-n)
+			k := g[first-x+n:]
+			part := to[first:min(w, x+n+1)]
+			for i := range part {
+				part[i] += v * k[i]
+			}
+			left, right = min(left, first), first+len(part)
+		}
+		if right == 0 {
+			continue
+		}
+		from = to[left:right]
+		for t := max(0, y-n); t < min(h, y+n+1); t++ {
+			q, to := g[t-y+n], out[t*w+left:t*w+right]
+			for x, v := range from {
+				to[x] += v * q
 			}
 		}
-		return out
 	}
-	return pass(pass(src, 1, 0), 0, 1)
+	return out
 }
 
 func mix(a, b color.NRGBA, k float64) color.NRGBA {

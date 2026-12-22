@@ -282,7 +282,7 @@ func (p *Pet) drawFire(dst layer, ox, oy, px float64) {
 	if f.img == nil {
 		f.img = ebiten.NewImage(fireW, fireH)
 	}
-	pix := make([]byte, 4*fireW*fireH)
+	pix := scratch(fireW, fireH)
 	dot := func(x, y float64, c [3]uint8, a float64) {
 		u, v := int(math.Floor(x))+MX, int(math.Floor(y))+giftRoom
 		if u < 0 || v < 0 || u >= fireW || v >= fireH-1 || a <= 0 {

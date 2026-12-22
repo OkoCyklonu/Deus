@@ -14,8 +14,8 @@ Folder projektu u Julki: `C:\Users\julka\Desktop\APP\Deus` (Windows). Julka nie 
 - ✅ Naprawiony błąd zawieszania na Windowsie po kliknięciu (opis niżej, w „Pułapkach”).
 - ⏳ Debian (Mac mini) i Omarchy: nie testowane na prawdziwych komputerach. Sprawdzone namiastki (20.12.2026), opis w „Sprawdzenie bez sprzętu”.
 - ▶️ **Obecny etap: „dusza”** (etap 2 w „Planie następnego update'u”). Gotowe punkty 1–6 i 8, punkt 7 (odmowa pobudki) zawieszony, więc następny jest etap 3. Prezent jest na 6 marca.
-- ⏳ **Do sprawdzenia na prawdziwym Windowsie** (od 22.12.2026 wersje były tylko budowane): czapka (`set DEUS_T1=1`), fajerwerki (`set DEUS_T2=1`; w gotowym programie `DEUS_HAT` i `DEUS_NEWYEAR` nazywają się inaczej, patrz `ukryj.py`), pergamin z wodą i klikanie w niego oraz tuż obok (`set DEUS_WATER=1`), noc (`set DEUS_NIGHT=1`), powitanie (`set DEUS_GREET=9`), powrót do ulubionego miejsca, odwracanie się w stronę nowego okna (`set DEUS_LOOK=1`), przepuszczanie kliknięć obok kotka. Starsza lista jest w „Windows – pomiary i poprawki”.
-- ℹ️ Animacje są gotowe (podgląd: `pixel-art/v7_wszystkie_nowe.gif`), optymalizacja też (Windows 6–11% rdzenia, Linux ok. 4%, pomiar z 20.12.2026).
+- ⏳ **Do sprawdzenia na prawdziwym Windowsie** (od 22.12.2026 wersje były tylko budowane): czapka (`set DEUS_T1=1`), fajerwerki (`set DEUS_T2=1`; w gotowym programie `DEUS_HAT` i `DEUS_NEWYEAR` nazywają się inaczej, patrz `ukryj.py`), pergamin z wodą i klikanie w niego oraz tuż obok (`set DEUS_WATER=1`), noc (`set DEUS_NIGHT=1`), powitanie (`set DEUS_GREET=9`), powrót do ulubionego miejsca, odwracanie się w stronę nowego okna (`set DEUS_LOOK=1`), przepuszczanie kliknięć obok kotka, budzenie śpiącego kotka kliknięciem po minucie bez ruszania myszą (pętla wtedy zwalnia). Starsza lista jest w „Windows – pomiary i poprawki”.
+- ℹ️ Animacje są gotowe (podgląd: `pixel-art/v7_wszystkie_nowe.gif`), optymalizacja też (Linux: siedzi ok. 2,5% rdzenia, śpi ok. 1,7%, pomiar z 22.12.2026; Windows 6–11%, pomiar z 20.12.2026, nowsza wersja tam niezmierzona).
 - 📌 **Dokumentację uzupełniać przy każdej zmianie** (prośba Julki z 22.12.2026): ten plik, `README.md`, a w `INSTRUKCJA.txt` to, co widzi osoba obdarowana (bez niespodzianek).
 
 ## Najbliższe kroki
@@ -127,7 +127,8 @@ Punkt 9 to założenie, jeszcze niesprawdzone w praktyce.
 | `woda.go` | przypomnienie o wodzie: pergamin z roślinką obok kotka, własny zegar, dym jak przy czapce. Testy: `woda_test.go` |
 | `ukryj.py` | wywołuje go `zbuduj.sh`: w wersji dla ludzi niespodzianki mają neutralne nazwy (pliki, funkcje, obrazki jako `s*.bin`), żeby nie zdradził ich ktoś, kto zajrzy do programu z pomocą AI. **Nowa niespodzianka = nowe wpisy na listach w tym pliku.** Zmienne do testów nazywają się tam `DEUS_T1` (= `DEUS_HAT`), `DEUS_T2` (= `DEUS_NEWYEAR`), `DEUS_T3` (= `DEUS_NOW`), a prezent `DEUS_STATE=s1`. `JAWNIE=1 sh zbuduj.sh` buduje ze zwykłymi nazwami. Budując w kopii, zachować układ `zrodla/program` i `pendrive/Deus`, bo stamtąd bierze liścik |
 | `pendrive/Deus/DLA_AI.txt` | jawny liścik Julki do AI z prośbą, żeby nie zdradzało niespodzianek; bez polskich znaków jest też w środku programu. Obiecuje, że kotek nie przegląda dysku, nie podgląda, co się pisze, i niczego nie wysyła: **pilnować, żeby to zawsze była prawda** |
-| `obraz.go` | oszczędzanie: rysowanie tylko przy zmianach i rytm pętli (patrz „Optymalizacja”) |
+| `obraz.go` | oszczędzanie: rysowanie tylko przy zmianach, rytm pętli, zwalnianie we śnie (patrz „Optymalizacja”). Testy: `oszczedzanie_test.go` |
+| `latki_x11.py` | łatka na silnik, wywołuje ją `zbuduj.sh`: mniej pytań do serwera X (patrz „Optymalizacja”, druga tura) |
 | `aureola.go` | pierścień run nad czytającym kotkiem, rysowany w dwóch warstwach (za i przed kotkiem) |
 | `deseczki.go` | deseczki z runami na ramce menu i ich świecenie |
 | `menu.go` | menu pod prawym klikiem: ramka z PixelLab (`menu_gora/srodek/dol.png`, środek powtarzany), ikonki `ico_*.png`, napisy `lbl_*.png`, animowany dym. Grafiki robi `zrodla/grafika/menu_i_ikony.py`, także `ikona_windows_amd64.syso` (ikona w `Deus.exe`, `go build` dołącza ją sam). W `anims.json`: `fly` = tor motyla, `puff` = skąd leci obłoczek, `move` = przesunięcie w trakcie skoku |
@@ -183,6 +184,30 @@ Co zrobiono:
 - `pacer` (wołany w `Layout`): pętla działa 30 razy na sekundę zamiast z każdym odświeżeniem ekranu; przy otwartym menu i wciśniętej myszy bez czekania.
 - `usable()` pyta system o obszar pulpitu raz na sekundę; na Linuksie jedno stałe połączenie z X (wcześniej otwierane kilka razy na krok, to było 40% pracy).
 - `singleThread` (tylko Linux), `maxSkipCount` 4 → 2 (potem → 1, patrz Windows niżej) w silniku (`zbuduj.sh`), pomijanie pustych miejsc w aureoli, lżejsze maski kliknięć, `debug.FreeOSMemory` po starcie.
+
+### Druga tura (22.12.2026, Mint, Intel HD 5500)
+
+Po dołożeniu „duszy”, wody, czapki i sylwestra sprawdzone wszystko od nowa. Nowe funkcje nic nie zepsuły; zysk dało to, co silnik robi w każdej klatce. Procent jednego rdzenia, stara (`2ac3baf`) → nowa wersja, pomiary jeden po drugim (sam pulpit bez kotka: Xorg ok. 4,5, Cinnamon ok. 6):
+
+| | kotek | Xorg | budzenia procesora na sekundę |
+|---|---|---|---|
+| siedzi | 4,8 → 2,5 | 7,8 → 4,8 | 426 → 226 |
+| śpi, nikogo nie ma | 5,8 → 1,7 | 10,7 → 6,0 | 434 → 88 |
+| czyta | 7,7 → 4,8 | 8,2 → 5,8 | 445 → 239 |
+
+Pamięć bez zmian (105 MB, z tego większość to sterownik graficzny).
+
+- **`latki_x11.py` (tylko Linux):** silnik w każdej klatce ok. 8 razy pytał serwer X o rozmiar okna, widoczność, fokus, minimalizację, Caps Lock i kursor. Teraz pamięta odpowiedzi, aż przyjdzie jakieś zdarzenie, najwyżej 0,5 s (kursor 0,1 s).
+- **Sen:** rysowany najwyżej 10 razy na sekundę zamiast ok. 23 (`dozes`, `slowTicks`), na każdym systemie. Gdy od minuty nikt nie rusza myszy ani klawiatury, zwalnia też cała pętla (`loopStep`); silnik nadrabia kroki, więc czas płynie normalnie. `slowTicks` najwyżej 5, bo tyle kroków naraz nadrabia silnik.
+- **Aureola:** rozmycie 2–2,5 raza szybsze, obraz identyczny co do bajta. Fajerwerki i dym używają jednego bufora (`scratch`) zamiast tworzyć nowy w każdej klatce.
+- **Powitanie czekające na koniec filmu** pytało o pełny ekran 30 razy na sekundę przez 10 minut, za każdym razem zatrzymując na chwilę serwer X. Teraz raz na sekundę.
+- **Nowe okna:** przez 10 min po odwróceniu się kotek w ogóle nie pyta systemu o listę okien.
+- **`config.json`** jest zapisywany obok i podmieniany, więc nagłe wyłączenie komputera go nie uszkodzi (zapis jest co 5 min).
+- **`zbuduj.sh`** podaje moduły ścieżkami względnymi, bo Go zapisuje je w gotowym programie (wcześniej zostawała tam ścieżka folderu, w którym budowano).
+
+**Sprawdzone i odrzucone, nie próbować ponownie:** `nanosleep` zamiast `time.Sleep` w `pacer` (budzeń 4 razy więcej, bo Go pilnuje wtedy wątku); zapamiętywanie listy okien X11 (sprawdzenie to tylko 0,19 ms, a kotek przegapiał okna przywracane z paska).
+
+**Jak sprawdzone:** wszystkie testy; stara i nowa wersja obok siebie pod metacity w Xephyr (klik, bardzo szybki klik, budzenie, menu, klik obok, Esc, przeciąganie, nowe okno, okno z paska, zmiana rozmiaru); małe okno jak na Hyprlandzie i bez kompozytora. Windows, ARM i prawdziwy Hyprland: tylko zbudowane i `go vet`, **nieuruchomione**.
 
 ### Windows – pomiary i poprawki (20.12.2026, komputer Julki „oko”, AMD Radeon, sterownik 31.0.21925)
 

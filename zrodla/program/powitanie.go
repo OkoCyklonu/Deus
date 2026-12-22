@@ -28,6 +28,7 @@ type company struct {
 
 	greet float64 // s of the absence the cat is going to greet after; 0 = no greeting
 	t     float64 // s since the return
+	ask   float64 // s until it asks again whether a film is on
 	joy   int     // hearts still to come
 	joyIn float64
 }
@@ -53,8 +54,10 @@ func (p *Pet) updateCompany() {
 	}
 	if c.t += dt; c.t > greetFor {
 		c.greet = 0
-	} else if c.t > 2 && !p.hidden && p.canGreet() && !busyFullscreen() {
-		p.greetOwner()
+	} else if c.ask -= dt; c.t > 2 && c.ask <= 0 && !p.hidden && p.canGreet() {
+		if c.ask = 1; !busyFullscreen() {
+			p.greetOwner()
+		}
 	}
 }
 

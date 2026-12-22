@@ -64,13 +64,45 @@ func (c *picture) paint(dst *ebiten.Image) {
 	c.version, c.size, c.at = repainted, size, time.Now()
 }
 
+// slowTicks: nothing moves fast on the sleeping cat, so it is painted only every so many ticks. The
+// engine makes up for at most 5 ticks at once, see loopStep.
+const slowTicks = 3
+
+// nobodyAfter (s): so long without a touch, and even the loop may slow down.
+const nobodyAfter = 60
+
+// dozes: the cat sleeps and nobody wants anything from it.
+func (p *Pet) dozes() bool {
+	return p.state == "sleep" && !p.menu.open && !p.pressed && !p.blank && p.blankIn == 0
+}
+
+// loopStep is the time between two turns of the main loop. It makes up for the missed ticks, so
+// the time goes on as usual; only a click would be noticed a little later.
+func (p *Pet) loopStep() time.Duration {
+	if p.dozes() && p.company.idle > nobodyAfter {
+		return slowTicks * time.Second / TPS
+	}
+	return time.Second / TPS
+}
+
+// scratch is an empty RGBA picture to paint on and pass to WritePixels, which copies it.
+func scratch(w, h int) []byte {
+	n := 4 * w * h
+	if cap(scratchPix) < n {
+		scratchPix = make([]byte, n)
+	}
+	pix := scratchPix[:n]
+	clear(pix)
+	return pix
+}
+
+var scratchPix []byte
+
 // pacer makes the main loop run TPS times a second instead of with every refresh of the
 // display: nothing changes between two ticks.
 type pacer struct{ next time.Time }
 
-func (c *pacer) wait() { c.waitStep(time.Second / TPS) }
-
-// waitStep is wait with another step; with the menu open or the mouse held the loop runs at
+// waitStep: with the menu open or the mouse held the loop runs at
 // the display's pace, and where vsync is off (Windows) this is what keeps it at 60 frames.
 func (c *pacer) waitStep(step time.Duration) {
 	now := time.Now()

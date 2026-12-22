@@ -84,6 +84,9 @@ func (g *Graphics) SkipsEmptyEndFrame() bool {
 EOF
 grep -q 'SkipsEmptyEndFrame' ebiten/internal/graphicscommand/commandqueue.go
 
+# Ebitengine (Linux): mniej pytań do serwera X, opis w pliku
+python3 "$HERE/latki_x11.py" ebiten
+
 for m in github.com/ebitengine/debugui github.com/ebitengine/gomobile github.com/ebitengine/oto/v3 \
          github.com/gen2brain/mpeg github.com/go-text/typesetting github.com/hajimehoshi/bitmapfont/v4 \
          github.com/hajimehoshi/go-mp3 github.com/jakecoffman/cp/v2 github.com/jfreymuth/oggvorbis \
@@ -93,7 +96,7 @@ for m in github.com/ebitengine/debugui github.com/ebitengine/gomobile github.com
   d="stubs/$(echo "$m" | tr '/.' '__')"; mkdir -p "$d"; echo "module $m" > "$d/go.mod"
 done
 
-# go.mod programu z lokalnymi replace
+# go.mod programu z lokalnymi replace. Ścieżki względne, bo Go zapisuje je w gotowym programie.
 cd "$HERE"
 python3 - "$DEPS" <<'EOF'
 import re, sys, os
@@ -105,9 +108,9 @@ real = {'github.com/ebitengine/purego': 'purego', 'github.com/ebitengine/hidecon
 out = ['module deus', '', 'go 1.24', '',
        'require (', '\tgithub.com/ebitengine/purego v0.11.3', '\tgithub.com/hajimehoshi/ebiten/v2 v2.10.7',
        '\tgolang.org/x/sys v0.47.0', ')', '', 'replace (',
-       '\tgithub.com/hajimehoshi/ebiten/v2 => ' + os.path.join(deps, 'ebiten')]
+       '\tgithub.com/hajimehoshi/ebiten/v2 => ./_deps/ebiten']
 for m, v in mods:
-    p = os.path.join(deps, real.get(m, 'stubs/' + m.replace('/', '_').replace('.', '_')))
+    p = './_deps/' + real.get(m, 'stubs/' + m.replace('/', '_').replace('.', '_'))
     out.append(f'\t{m} => {p}')
 out.append(')')
 open('go.mod', 'w').write('\n'.join(out) + '\n')
@@ -120,6 +123,7 @@ mkdir -p build
 if [ -z "$JAWNIE" ]; then
   python3 "$HERE/ukryj.py" "$HERE" "$HERE/_ukryte"
   cd "$HERE/_ukryte"
+  sed -i 's#=> \./_deps/#=> ../_deps/#' go.mod
 fi
 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags="-s -w -H windowsgui" -o "$HERE/build/Deus.exe" .
 GOOS=linux   GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o "$HERE/build/deus-x86_64" .

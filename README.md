@@ -93,7 +93,7 @@ Na Linuxie program działa przez X11 (na Waylandzie przez XWayland), więc zacho
 
 Pipeline grafiki (`zrodla/grafika/`): `wytnij.py` (czysta poza z arkusza) → PixelLab (klatki ruchu) → `zbuduj_paski.py` (skala, paleta, liść, mruganie, dopasowanie przejść; chód robi osobno `chod.py`). Wynik trafia do `zrodla/program/assets/`. Wystarczy Python z Pillow. Starsze `extract.py`, `pixelize.py` i `anim.py` zostały dla historii.
 
-Program (`zrodla/program/`): `sh zbuduj.sh` pobiera zależności przez git, przygotowuje je i buduje wszystkie trzy wersje do `build/`. Na własnym komputerze z Go ≥ 1.25 wystarczy usunąć sekcję `replace` z `go.mod`, uruchomić `go mod tidy` i `go build` (dla Windowsa z `-ldflags "-H windowsgui"`).
+Program (`zrodla/program/`): `sh zbuduj.sh` pobiera zależności przez git, przygotowuje je i buduje wszystkie trzy wersje do `build/`. Na własnym komputerze z Go ≥ 1.25 wystarczy usunąć sekcję `replace` z `go.mod`, uruchomić `go mod tidy` i `go build` (dla Windowsa z `-ldflags "-H windowsgui"`), ale bez łatek na silnik z `zbuduj.sh` kotek zużywa więcej procesora.
 
 ## Historia zmian
 
@@ -117,5 +117,6 @@ Program (`zrodla/program/`): `sh zbuduj.sh` pobiera zależności przez git, przy
 3. Opcjonalnie: liścik do paczki na pendrivie.
 - **22.12 (święta):** czapka świąteczna, fajerwerki w sylwestra, poprawka aktualizacji na Linuksie przy włączonym kotku.
 - **22.12 (woda):** przypomnienie o piciu wody z wyłącznikiem w menu; kliknięcia łapie tylko kotek i pergamin, a nie cały pas okna.
+- **22.12 (optymalizacja, druga tura):** na Mincie siedzący kotek zużywa ok. 2,5% rdzenia zamiast 4,8%, śpiący ok. 1,7% zamiast 5,8%.
 - **22.12 (dusza):** potrzeby i pory dnia, powitanie po powrocie, sen pod nieobecność, ulubione miejsce; automatyczne testy (`zrodla/program/testy.sh`).
 - **22.12 (okna):** gdy otworzy się nowe okno, kotek czasem odwraca się tyłem i patrzy w jego stronę.

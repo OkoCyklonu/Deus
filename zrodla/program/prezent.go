@@ -272,7 +272,7 @@ func (p *Pet) lightWords(t float64) {
 		}
 	}
 	near, wide := blur(alpha, w, h, 1.1), blur(alpha, w, h, 3)
-	pix := make([]byte, 4*w*h)
+	pix := scratch(w, h)
 	for i := range alpha {
 		a, b := math.Min(170, 0.6*near[i]+0.7*wide[i])/255, alpha[i]/255
 		for k, c := range [4][2]uint8{{runeGlow.R, 190}, {runeGlow.G, 255}, {runeGlow.B, 178}, {255, 255}} {
@@ -337,7 +337,7 @@ func paintPuff(im *ebiten.Image, puff [][8]float64, cx, cy, x0, y0, s float64) b
 		}
 	}
 	w, h := im.Bounds().Dx(), im.Bounds().Dy()
-	pix := make([]byte, 4*w*h)
+	pix := scratch(w, h)
 	for _, t := range puffTones {
 		for _, b := range balls {
 			r := b[2] * t.k

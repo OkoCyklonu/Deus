@@ -27,6 +27,7 @@ type newWindow struct {
 	in    float64          // s until then; 0 = nothing to look at
 	late  float64          // s until it gives up
 	wait  float64          // s until it may care again
+	stale bool             // it has not looked for a while: what is new since then is old news
 }
 
 // opened compares the windows with those of the last look. Many at once is not somebody opening
@@ -47,10 +48,16 @@ func (n *newWindow) opened(now map[uintptr]bool) (id uintptr, ok bool) {
 func (p *Pet) updateWindows() {
 	n := &p.window
 	n.wait -= dt
-	if n.look -= dt; n.look <= 0 {
+	if n.wait > 0 {
+		n.stale = true // no need to ask the system
+	} else if n.look -= dt; n.look <= 0 {
 		n.look = windowsEvery
 		if now, ok := openWindows(); ok {
-			if id, ok := n.opened(now); ok && n.wait <= 0 && (lookTest || p.dice.Float64() < 0.35+0.3*p.curious) {
+			id, ok := n.opened(now)
+			if n.stale {
+				n.stale, ok = false, false
+			}
+			if ok && (lookTest || p.dice.Float64() < 0.35+0.3*p.curious) {
 				n.id, n.in, n.late = id, p.rnd(0.3, 0.9), windowsLate // by then the window has found its place
 			}
 		}

@@ -119,6 +119,9 @@ type Pet struct {
 	loop pacer
 
 	ticks int // since the start
+	// the last Draw that was not left out, see dozes
+	painted    int
+	drawnState string
 
 	fsTimer float64
 	hidden  bool
@@ -1099,6 +1102,10 @@ func (p *Pet) Tick() error {
 }
 
 func (p *Pet) Draw(dst *ebiten.Image) {
+	if p.dozes() && p.drawnState == "sleep" && p.ticks-p.painted < slowTicks && dst.Bounds().Size() == p.pic.size {
+		return
+	}
+	p.painted, p.drawnState = p.ticks, p.state
 	if !p.blank {
 		p.draw(layer{pic: &p.pic})
 	}
@@ -1190,7 +1197,7 @@ func (p *Pet) draw(screen layer) {
 
 func (p *Pet) Layout(ow, oh int) (int, int) {
 	if !p.pressed && !p.menu.open { // the mouse gets an answer as soon as possible
-		p.loop.wait()
+		p.loop.waitStep(p.loopStep())
 	} else if !vsync {
 		p.loop.waitStep(time.Second / 60)
 	}

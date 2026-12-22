@@ -63,5 +63,9 @@ func saveConfig(c Config) {
 	}
 	_ = os.MkdirAll(filepath.Dir(p), 0o755)
 	b, _ := json.MarshalIndent(c, "", "  ")
-	_ = os.WriteFile(p, b, 0o644)
+	// a new file takes the place of the old one, so a computer that goes off in the middle of
+	// writing does not leave half of it
+	if os.WriteFile(p+".new", b, 0o644) != nil || os.Rename(p+".new", p) != nil {
+		_ = os.Remove(p + ".new")
+	}
 }
