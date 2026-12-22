@@ -109,6 +109,8 @@ type Pet struct {
 	fire  fireworks // see fajerwerki.go
 	water water     // see woda.go
 
+	company company // see powitanie.go
+
 	quit bool
 
 	pic  picture // see obraz.go
@@ -618,7 +620,7 @@ func (p *Pet) walkSpeed() float64 { return walkArt * p.scale() } // DIP per seco
 func (p *Pet) loopStart() bool { return p.frame == 0 }
 
 func (p *Pet) Update() {
-	p.night = nightAt(clock())
+	p.night = math.Max(nightAt(clock()), p.company.alone())
 	p.tick(dt)
 	cur := p.anims[p.anim]
 
@@ -1037,6 +1039,7 @@ func (p *Pet) click() {
 // ---------- ebiten.Game ----------
 
 func (p *Pet) Tick() error {
+	p.updateCompany()
 	// step aside while a game or video runs fullscreen (Windows)
 	p.fsTimer -= 1.0 / TPS
 	if p.fsTimer <= 0 {

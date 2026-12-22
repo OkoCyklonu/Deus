@@ -28,7 +28,7 @@ type brain struct {
 	bag      []string // what is left to show, see nextShown
 
 	needs         // see potrzeby.go
-	night float64 // how much of a night it is, the body keeps it up to date, see nightAt
+	night float64 // how much of a night it is, or how surely nobody is there; the body keeps it up to date
 }
 
 // around is what the brain has to know about the world.
@@ -40,7 +40,7 @@ type around struct {
 
 func newBrain(tempo int) *brain {
 	b := &brain{tempo: tempo, dice: rand.New(rand.NewSource(rand.Int63()))}
-	b.needs = needs{b.rnd(0, 0.5), b.rnd(0.2, 0.6), b.rnd(0.2, 0.8), b.rnd(0, 0.6)}
+	b.needs = needs{sleepy: b.rnd(0, 0.5), bored: b.rnd(0.2, 0.6), curious: b.rnd(0.2, 0.8), untidy: b.rnd(0, 0.6)}
 	return b
 }
 

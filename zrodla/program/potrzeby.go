@@ -16,6 +16,7 @@ type needs struct {
 	bored   float64 // grows while nothing happens
 	curious float64 // grows slowly all the time
 	untidy  float64 // the fur: after sleep, being carried and sneezing
+	lonely  float64 // set when somebody comes back, see powitanie.go; passes with company
 }
 
 // minutes it takes a need to grow from 0 to 1 at the normal tempo
@@ -67,6 +68,7 @@ func (n *needs) grow(state string, s, night float64) {
 		add(&n.bored, m/boredIn/2)
 	}
 	add(&n.curious, m/curiousIn)
+	add(&n.lonely, -m/15)
 	add(&n.untidy, m/untidyIn)
 }
 
@@ -103,6 +105,7 @@ func (n *needs) feel(state string) {
 		add(&n.curious, -0.1)
 	case "wave": // somebody has just clicked it
 		add(&n.bored, -0.2)
+		add(&n.lonely, -0.25)
 	}
 }
 
@@ -131,5 +134,6 @@ func (n *needs) weights() []option {
 		{"sneeze", 2.5},
 		{"butterfly", (3 + 12*b + 4*c) * fresh},
 		{"pounce", (2 + 10*b) * fresh},
+		{"wave", 40 * n.lonely * n.lonely}, // still glad that you are back
 	}
 }

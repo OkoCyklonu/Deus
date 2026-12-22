@@ -108,6 +108,7 @@ func (w *water) drop() {
 // waterFits: the cat just sits and nothing else is going on.
 func (p *Pet) waterFits() bool {
 	return p.state == "sit" && p.t > 0.5 && len(p.queue) == 0 && !p.menu.open && !p.fire.on && !p.giftDue() &&
+		p.company.idle < leftAlone && p.company.greet == 0 &&
 		(p.hat.state == hatNone || p.hat.state == hatOn)
 }
 

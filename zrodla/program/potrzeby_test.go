@@ -128,7 +128,7 @@ func TestNeedsStayInRange(t *testing.T) {
 		b.dice = rand.New(rand.NewSource(3))
 		before := b.needs
 		live(t, b, 24, around{pounce: true}, func() {
-			for _, v := range []float64{b.sleepy, b.bored, b.curious, b.untidy} {
+			for _, v := range []float64{b.sleepy, b.bored, b.curious, b.untidy, b.lonely} {
 				if v < 0 || v > 1 {
 					t.Fatalf("tempo %d: %+v", tempo, b.needs)
 				}

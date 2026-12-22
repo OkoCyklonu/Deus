@@ -173,6 +173,21 @@ func otherAppFullscreen() bool {
 // busyFullscreen: the reminder to drink has to wait. A variable, so that tests can change it.
 var busyFullscreen = otherAppFullscreen
 
+var (
+	procGetLastInputInfo = user32.NewProc("GetLastInputInfo")
+	procGetTickCount     = syscall.NewLazyDLL("kernel32.dll").NewProc("GetTickCount")
+)
+
+// idleTime: s since the last touch of the mouse or the keyboard. A variable for the tests.
+var idleTime = func() (float64, bool) {
+	in := struct{ size, time uint32 }{size: 8}
+	if ok, _, _ := procGetLastInputInfo.Call(uintptr(unsafe.Pointer(&in))); ok == 0 {
+		return 0, false
+	}
+	now, _, _ := procGetTickCount.Call()
+	return float64(uint32(now)-in.time) / 1000, true // right also when the counter starts anew
+}
+
 // canSetInputArea: yes, so the window always has room for the menu and never changes its size
 // (see "tall" in pet.go). DEUS_SMALL=1 brings back the old small window, for comparing.
 func canSetInputArea() bool { return os.Getenv("DEUS_SMALL") == "" }
