@@ -126,6 +126,7 @@ if [ -z "$JAWNIE" ]; then
   sed -i 's#=> \./_deps/#=> ../_deps/#' go.mod
 fi
 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags="-s -w -H windowsgui" -o "$HERE/build/Deus.exe" .
+python3 "$HERE/nosnik.py" "$HERE/build/Deus.exe"
 GOOS=linux   GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o "$HERE/build/deus-x86_64" .
 GOOS=linux   GOARCH=arm64 go build -trimpath -ldflags="-s -w" -o "$HERE/build/deus-arm64" .
 ls -la "$HERE/build"

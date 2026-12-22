@@ -77,7 +77,10 @@ func setAutostart(on bool) error {
 	}
 	dst := installedExe()
 	if err := copySelf(dst); err != nil {
-		return err
+		// the pendrive is no longer there, but the copy from the last time will do
+		if _, gone := os.Stat(dst); gone != nil {
+			return err
+		}
 	}
 	return k.SetStringValue("Deus", `"`+dst+`"`)
 }
